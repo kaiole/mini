@@ -7,6 +7,8 @@ configured in files, without a preferences window.
 
 - **Every gate:** `./check`. Send its output to a file to read its exit
   status: `./check | tail` exits with `tail`'s.
+- **The app:** `./build-app` builds `build/mini.app`, signed for this Mac
+  only.
 
 ## Directory structure
 

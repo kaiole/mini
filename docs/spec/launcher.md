@@ -33,6 +33,7 @@ see [Configuration](configuration.md#general).
 - Return activates only the selected result. No match means no action.
   There are no secondary actions or modifier menus.
 - On success, dismiss the panel and let the destination take focus.
+  A command that opens nothing returns focus to the previous app.
   If mini cannot start the action, keep the query and show a short
   explanation in the panel's [message line](appearance.md#layout). Never try the next result automatically.
 
@@ -70,3 +71,42 @@ or asks on that path can meet the bounds on average and still break
 them.
 
 This is inferred from the bounds, not measured.
+
+### The panel never activates mini
+
+The panel is an `NSPanel` with the `nonactivatingPanel` style: it takes
+the keys while the app the user was in stays active. That is what keeps
+focus over a full-screen app, and what lets a keyboard dismissal leave
+focus where it was and a click away keep the user's new focus, with no
+record of the previous app. Activating mini to show the panel would make
+each of those mini's job, and the previous app's windows would lose
+their active state while the panel is up.
+
+When mini is started directly, macOS activates it anyway. A keyboard
+dismissal, or a command that opens nothing, then hides mini, and macOS
+returns focus to the app before it.
+
+A key pressed after the shortcut but before the panel takes the keys
+goes to the app that had them. Holding it back would need an event tap,
+which needs a permission the [platform rules](README.md#platform) do not
+let mini ask for at launch. The gap is one pass of the main thread, and
+it is not measured.
+
+### One mini at a time
+
+mini claims a name from macOS when it starts, as a local
+`CFMessagePort`. A second mini is refused the name, asks the first
+through that port to show its panel, and exits. macOS gives the name to
+one process at a time and takes it back when that process exits, so of
+two minis that start together exactly one goes on running.
+
+Looking for another mini among the running applications is the simpler
+check, and it fails for that pair: each sees the other and both exit.
+No such start was seen. A login where macOS reopens mini from the last
+session while the
+[login item](configuration.md#a-login-launch-says-so) starts it is
+where one could happen. A login launch that finds mini running exits
+without asking for the panel.
+
+That a second process is refused a name already held was seen on macOS
+26.6.2. Apple documents only that creating the port can fail.

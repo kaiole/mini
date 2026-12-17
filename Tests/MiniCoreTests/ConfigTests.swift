@@ -1,0 +1,105 @@
+import Testing
+@testable import MiniCore
+
+@Suite struct ConfigTests {
+    @Test func emptyFileGivesDefaults() throws {
+        #expect(try Config.parse("") == Config())
+        #expect(try Theme.parse("") == Theme())
+    }
+
+    @Test func readsEverySetting() throws {
+        let config = try Config.parse("""
+            [general]
+            hotkey = "ctrl+opt+k"
+            launch_at_login = true
+            max_results = 9
+
+            [search]
+            fuzzy = false
+            learn_preferences = false
+
+            [features]
+            applications = false
+            system_settings = false
+            power_commands = false
+            caffeine = false
+            trash = false
+
+            [aliases]
+            term = "Ghostty"
+
+            [folders]
+            vault = "~/vault"
+            """)
+        #expect(config.hotkey == Hotkey(key: "k", modifiers: [.ctrl, .opt]))
+        #expect(config.launchAtLogin && config.maxResults == 9 && !config.fuzzy && !config.learnPreferences)
+        let f = config.features
+        #expect(!f.applications && !f.systemSettings && !f.powerCommands && !f.caffeine && !f.trash)
+        #expect(config.aliases.map(\.target) == ["Ghostty"])
+        #expect(config.folders.map(\.target) == ["~/vault"])
+    }
+
+    private func error(_ text: String) -> ConfigError? {
+        do {
+            _ = try Config.parse(text)
+            return nil
+        } catch {
+            return error
+        }
+    }
+
+    @Test func rejectsUnknownKeysWithTheirLine() {
+        let e = error("[general]\nmax_results = 3\nhotkee = \"cmd+k\"")
+        #expect(e?.line == 3)
+        #expect(e?.describe(file: "config.toml").hasPrefix("config.toml, line 3") == true)
+    }
+
+    @Test(arguments: [
+        "[general]\nmax_results = \"6\"",
+        "[general]\nmax_results = 0",
+        "[general]\nhotkey = \"space\"",
+        "[general]\nhotkey = \"cmd+hyper+k\"",
+        "[folders]\nvault = \"vault\"",
+        "[folders]\nvault = \"$HOME/vault\"",
+        "[aliases]\nterm = \"\"",
+        "[general\nhotkey = \"cmd+k\"",
+        "[aliases]\nVault = \"Obsidian\"\n[folders]\n\" vault \" = \"~/vault\"",
+    ])
+    func rejectsWrongTypesAndValues(_ text: String) {
+        #expect(error(text) != nil)
+    }
+
+    @Test func userTablesAcceptAnyKey() throws {
+        let config = try Config.parse("[aliases]\n\"my app\" = \"Ghostty\"\nconfig = \"Ghostty\"")
+        #expect(config.aliases.map(\.normalizedKey) == ["my app", "config"])
+    }
+
+    @Test func themeValidation() throws {
+        let theme = try Theme.parse("[window]\nwidth = 700\nblur = true\n[selection]\nbackground = \"#FF0000\"")
+        #expect(theme.window.width == 700 && theme.window.blur)
+        #expect(theme.selection.background == RGB(hex: "#ff0000"))
+        #expect(throws: ConfigError.self) { try Theme.parse("[window]\nopacity = 1.5") }
+        #expect(throws: ConfigError.self) { try Theme.parse("[window]\nborder_color = \"red\"") }
+        #expect(throws: ConfigError.self) { try Theme.parse("[window]\nwidht = 700") }
+    }
+}
+
+@Suite struct HotkeyTests {
+    @Test func parsesModifiersInAnyOrderAndCase() {
+        #expect(Hotkey.parse("Shift+CMD+Space") == Hotkey(key: "space", modifiers: [.cmd, .shift]))
+        #expect(Hotkey.parse("opt+f12")?.description == "opt+f12")
+    }
+
+    @Test func needsOneKeyAndAModifier() {
+        #expect(Hotkey.parse("k") == nil)
+        #expect(Hotkey.parse("cmd+k+j") == nil)
+        #expect(Hotkey.parse("cmd+cmd+k") == nil)
+        #expect(Hotkey.parse("cmd+") == nil)
+    }
+
+    @Test func carbonAndSymbolicModifiers() {
+        #expect(Hotkey.standard.carbonModifiers == 0x100)
+        #expect(Hotkey.standard.symbolicModifiers == 1 << 20)
+        #expect(Hotkey.standard.ansiKeyCode == 49)
+    }
+}

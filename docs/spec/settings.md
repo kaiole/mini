@@ -32,3 +32,18 @@ top-level window or General alone does not count as opening Storage.
 Verify the actual pane on [the supported macOS release](README.md#platform),
 not just that macOS accepted the request. Hide known broken destinations and report
 detectable opening failures as [action errors](launcher.md#choosing-a-result).
+
+## Engineering decisions
+
+### A pane is named by its settings extension
+
+Each destination opens the URL `x-apple.systempreferences:` followed by
+the bundle identifier of the settings extension that draws the pane,
+and is offered only when the extension of that name in
+`/System/Library/ExtensionKit/Extensions` has that identifier. Apple
+documents neither the URL form nor the extensions. The identifiers were
+read from the extensions on macOS 26.6.2, where each URL was seen to open
+its own pane.
+
+What must hold: a destination is offered only where this Mac has the
+pane it opens.

@@ -11,12 +11,12 @@ copying the rest of the file.
 width = 640
 corner_radius = 14
 border_width = 1
-border_color = "#313244"
-background = "#11111B"
+border_color = "#333333"
+background = "#000000"
 opacity = 0.98
 blur = false
 shadow = true
-padding = 12
+padding = 8
 ```
 
 Width includes padding and border. Keep the panel within the visible
@@ -30,25 +30,25 @@ the content behind the panel.
 [input]
 font = "system"
 font_size = 24
-text_color = "#CDD6F4"
+text_color = "#CCCCCC"
 placeholder = ""
-height = 56
+height = 44
 show_icon = false
 
 [results]
 font = "system"
 font_size = 16
-text_color = "#CDD6F4"
-secondary_color = "#6C7086"
-row_height = 44
+text_color = "#AAAAAA"
+secondary_color = "#777777"
+row_height = 34
 icon_size = 24
 show_icons = true
 show_category = false
-spacing = 4
+spacing = 2
 
 [selection]
-background = "#313244"
-text_color = "#CBA6F7"
+background = "#191919"
+text_color = "#FFFFFF"
 corner_radius = 8
 ```
 
@@ -74,10 +74,12 @@ The layout stays fixed: one input and a list beneath it. Between them a
 message line appears only while mini has something to say: an
 [action error](launcher.md#choosing-a-result), a
 [configuration diagnostic](configuration.md#editing-and-recovery), or
-[instructions about the shortcut](configuration.md#general). It holds one
-message, in the results font and `secondary_color`. An action error
-shows until the query changes or the panel closes; otherwise the
-diagnostic or the instructions show.
+[instructions about the shortcut](configuration.md#general), or the
+[question that confirms](system.md#power-and-session) a restart,
+shutdown or logout. It holds one message, in the results font and
+`secondary_color`. The question, then an action error, show until the
+query changes or the panel closes; otherwise the diagnostic or the
+instructions show.
 
 One theme applies whether the system appearance is light or dark. No
 theme editor, custom widgets, or executable theme files.

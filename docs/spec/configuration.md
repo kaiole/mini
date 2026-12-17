@@ -75,8 +75,10 @@ values. Removing a file restores its defaults. Syntax errors, unknown
 keys outside user-defined tables, wrong types and invalid values reject
 the affected file. Keep the configuration last accepted from it since
 mini started. A file rejected at launch gives its defaults, and mini
-opens the panel at once to show the diagnostic. A broken theme cannot
-prevent a valid shortcut change.
+opens the panel at once to show the diagnostic. Login Items are the
+exception: they stay as macOS has them until mini accepts a
+`config.toml` or finds none. A broken theme cannot prevent a valid
+shortcut change.
 
 Show a concise diagnostic in the panel's
 [message line](appearance.md#layout) on the current or next invocation,
@@ -106,3 +108,29 @@ accepted in an earlier run. Keeping that would need a copy outside the
 user's files, and mini would then follow settings that are in no file
 the user can read or keep in a dotfiles repository. Opening the panel
 with the diagnostic is what keeps a bad edit from locking the user out.
+
+`launch_at_login` is not applied from those defaults. Its default
+would take mini out of Login Items, a change to the Mac that outlasts
+the bad edit: correcting the file puts mini back only while mini is
+running to read it. What must hold: a rejected file changes nothing
+outside mini.
+
+### A login launch says so
+
+A launch at login starts hidden and a direct launch opens the panel, so
+mini must tell the two apart. The login item is a launch agent inside
+mini.app, `Contents/Library/LaunchAgents/local.mini.login.plist`,
+registered with `SMAppService.agent`, and its arguments include
+`--login`. Registering mini.app itself with `SMAppService.mainApp` is
+the simpler call, but whether macOS then says that a launch came from
+login is not known; it was not tested.
+
+Registering the agent also starts it at once: `RunAtLoad` is what
+starts it at login, and SMAppService's header says a registered agent
+"is immediately bootstrapped and may begin running". This was read, not
+observed. That second mini is a login launch, so it
+[exits without asking for the panel](launcher.md#one-mini-at-a-time),
+and turning the setting on does not open the panel over the editor.
+
+What must hold: a launch from the login item can be told from every
+other launch without asking macOS anything at startup.

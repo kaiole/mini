@@ -4,3 +4,5 @@ set -eu
 cd "$(dirname "$0")"
 
 python3 docs/check_links.py
+swift build
+swift test

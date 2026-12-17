@@ -28,18 +28,34 @@ Trash, delete items or search its contents.
 
 ## Engineering decisions
 
-### macOS owns the confirmation
+### mini asks, macOS acts
 
-macOS shows the confirmation for restart, shutdown and logout, so mini
-controls neither the dialog's keys nor its outcome. Two things follow.
+The confirmation macOS shows for restart, shutdown and logout goes
+ahead on its own: loginwindow's text on macOS 26.6.2 reads "If you do
+nothing, the computer will restart automatically in %@", and the same
+for shutting down and logging out. An action taken when nobody answers
+is not explicit confirmation, so that dialog is not one mini can use,
+and mini asks itself, in the panel's message line.
 
-mini sends the request when Return is released, not when it is pressed.
-The dialog's default button is the action itself, and a Return still
-held when the dialog appears could press it. That a held key does so is
-inferred, not tested.
+Return confirms when it is released after a press that began once the
+question was shown. The Return that chose the result, and its repeats,
+never confirm, and no key of the confirmation is left to reach a window
+that opens next. Escape, or any other key, cancels.
+
+mini then sends loginwindow the request that skips its dialog and asks
+each app to quit (`kAERestart`, `kAEShutDown`, `kAEReallyLogOut`), so
+save prompts and cancelling stay with the apps and nothing is forced.
+That these requests ask the apps rather than force them is Apple's
+description of them; it was not tested.
+
+Sending them needs the user's Automation consent for loginwindow: on
+macOS 26.6.2, `AEDeterminePermissionToAutomateTarget` answers
+`errAEEventWouldRequireUserConsent` for all three to a process not yet
+allowed. So the first request mini sends shows macOS's consent prompt,
+and a refusal reaches the panel as an action error.
 
 mini learns nothing from these commands, because it is not told whether
-the dialog was accepted or cancelled. That too is inferred, not tested.
+an app cancelled the request.
 
-What must hold: no key event of the selection reaches the dialog, and
-nothing is learned from an outcome mini cannot see.
+What must hold: the action follows only a deliberate Return given after
+the question, and nothing is learned from an outcome mini cannot see.
