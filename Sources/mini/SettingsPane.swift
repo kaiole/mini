@@ -3,43 +3,53 @@ import Foundation
 struct SettingsPane: Sendable {
     static let app = "/System/Applications/System Settings.app"
 
+    enum IconSource: Hashable, Sendable {
+        case type(String)
+        case bundle(String)
+    }
+
     let title: String
     let extensionName: String?
     let bundleID: String
     let anchor: String?
     let names: [String]
     let synonyms: [String]
-    let iconType: String?
+    let iconSources: [IconSource]
 
     private init(_ title: String, _ extensionName: String?, _ bundleID: String, anchor: String? = nil,
-                 names: [String] = [], synonyms: [String] = [], icon: String? = nil) {
+                 names: [String] = [], synonyms: [String] = [], icon: IconSource? = nil, parent: SettingsPane? = nil) {
         self.title = title
         self.extensionName = extensionName
         self.bundleID = bundleID
         self.anchor = anchor
         self.names = [title] + names
         self.synonyms = synonyms
-        self.iconType = icon
+        var sources = icon.map { [$0] } ?? []
+        if let extensionName, anchor == nil { sources.append(.bundle(Self.path(for: extensionName))) }
+        self.iconSources = sources + (parent?.iconSources ?? [])
     }
 
-    private func page(_ title: String, _ anchor: String, synonyms: [String] = [], icon: String? = nil) -> SettingsPane {
-        SettingsPane(title, extensionName, bundleID, anchor: anchor, synonyms: synonyms, icon: icon)
+    private func page(_ title: String, _ anchor: String, synonyms: [String] = [], icon: IconSource? = nil) -> SettingsPane {
+        SettingsPane(title, extensionName, bundleID, anchor: anchor, synonyms: synonyms, icon: icon, parent: self)
     }
 
     private var route: String { bundleID + (anchor.map { "?" + $0 } ?? "") }
     var id: String { "settings:" + route }
     var url: URL { URL(string: "x-apple.systempreferences:" + route)! }
 
-    var path: String {
-        guard let extensionName else { return Self.app }
-        return "/System/Library/ExtensionKit/Extensions/\(extensionName).appex"
+    private static func path(for extensionName: String) -> String {
+        "/System/Library/ExtensionKit/Extensions/\(extensionName).appex"
     }
+
+    var path: String { extensionName.map(Self.path(for:)) ?? Self.app }
 
     var isInstalled: Bool {
         Bundle(path: path)?.bundleIdentifier == (extensionName == nil ? "com.apple.systempreferences" : bundleID)
     }
 
     static func destinations(for hardware: SettingsHardware) -> [SettingsPane] {
+        let general = SettingsPane("General", nil, "com.apple.systempreferences.GeneralSettings",
+                                   icon: .type("com.apple.settings.section.icon.general"))
         let keyboard = SettingsPane("Keyboard", "KeyboardSettings", "com.apple.Keyboard-Settings.extension",
                                     synonyms: ["dictation", "input sources", "text replacements"])
         let accessibility = SettingsPane("Accessibility", "AccessibilitySettingsExtension",
@@ -48,30 +58,33 @@ struct SettingsPane: Sendable {
                                    "com.apple.settings.PrivacySecurity.extension",
                                    names: ["privacy"], synonyms: ["permissions"])
         var panes: [SettingsPane] = [
-            .init("General", nil, "com.apple.systempreferences.GeneralSettings",
-                  icon: "com.apple.settings.section.icon.general"),
+            general,
             .init("About", "AboutExtension", "com.apple.SystemProfiler.AboutExtension",
-                  synonyms: ["macos version", "serial number"]),
+                  synonyms: ["macos version", "serial number"], parent: general),
             .init("Software Update", "SoftwareUpdateSettingsExtension", "com.apple.Software-Update-Settings.extension",
-                  synonyms: ["macos update"]),
-            .init("Storage", "Storage", "com.apple.settings.Storage", synonyms: ["disk space", "free space"]),
-            .init("AppleCare & Warranty", "CoverageSettings", "com.apple.Coverage-Settings.extension"),
+                  synonyms: ["macos update"], parent: general),
+            .init("Storage", "Storage", "com.apple.settings.Storage", synonyms: ["disk space", "free space"],
+                  parent: general),
+            .init("AppleCare & Warranty", "CoverageSettings", "com.apple.Coverage-Settings.extension", parent: general),
             .init("AirDrop & Continuity", "AirDropHandoffExtension", "com.apple.AirDrop-Handoff-Settings.extension",
-                  synonyms: ["handoff"]),
+                  synonyms: ["handoff"], parent: general),
             .init("Login Items & Extensions", "LoginItems", "com.apple.LoginItems-Settings.extension",
-                  names: ["login items"], synonyms: ["startup apps", "launch at login", "background items"]),
-            .init("Language & Region", "Localization", "com.apple.Localization-Settings.extension", synonyms: ["locale"]),
+                  names: ["login items"], synonyms: ["startup apps", "launch at login", "background items"],
+                  parent: general),
+            .init("Language & Region", "Localization", "com.apple.Localization-Settings.extension", synonyms: ["locale"],
+                  parent: general),
             .init("Date & Time", "DateAndTime Extension", "com.apple.Date-Time-Settings.extension",
-                  synonyms: ["time zone", "clock"]),
+                  synonyms: ["time zone", "clock"], parent: general),
             .init("Sharing", "Sharing", "com.apple.Sharing-Settings.extension",
-                  synonyms: ["file sharing", "screen sharing", "remote login"]),
+                  synonyms: ["file sharing", "screen sharing", "remote login"], parent: general),
             .init("Time Machine", "TimeMachineSettings", "com.apple.Time-Machine-Settings.extension",
-                  synonyms: ["backup", "back up"]),
+                  synonyms: ["backup", "back up"], parent: general),
             .init("Device Management", "ProfilesSettingsExt", "com.apple.Profiles-Settings.extension",
-                  synonyms: ["profiles", "mdm"]),
-            .init("Startup Disk", "StartupDisk", "com.apple.Startup-Disk-Settings.extension", synonyms: ["boot disk"]),
+                  synonyms: ["profiles", "mdm"], parent: general),
+            .init("Startup Disk", "StartupDisk", "com.apple.Startup-Disk-Settings.extension", synonyms: ["boot disk"],
+                  parent: general),
             .init("Transfer or Reset", "TransferResetExtension", "com.apple.Transfer-Reset-Settings.extension",
-                  synonyms: ["migration"]),
+                  synonyms: ["migration"], parent: general),
 
             .init("Apple Account", "AppleIDSettings", "com.apple.systempreferences.AppleIDSettings",
                   synonyms: ["apple id", "icloud"]),
@@ -114,64 +127,67 @@ struct SettingsPane: Sendable {
 
             accessibility,
             accessibility.page("VoiceOver", "AX_VOICEOVER_ENABLED",
-                               icon: "com.apple.accessibility-settings.icon.voiceover"),
+                               icon: .type("com.apple.accessibility-settings.icon.voiceover")),
             accessibility.page("Accessibility Zoom", "AX_FEATURE_ZOOM",
-                               icon: "com.apple.accessibility-settings.icon.zoom"),
+                               icon: .type("com.apple.accessibility-settings.icon.zoom")),
             accessibility.page("Voice Control", "AX_VOICE_CONTROL_ENABLED",
-                               icon: "com.apple.accessibility-settings.icon.voicecontrol"),
+                               icon: .type("com.apple.accessibility-settings.icon.voicecontrol")),
             accessibility.page("Motion", "AX_REDUCE_MOTION", synonyms: ["reduce motion"],
-                               icon: "com.apple.accessibility-settings.icon.motion"),
+                               icon: .type("com.apple.accessibility-settings.icon.motion")),
             accessibility.page("Pointer Control", "AX_FEATURE_POINTERCONTROL",
-                               icon: "com.apple.accessibility-settings.icon.pointercontrol"),
-            accessibility.page("Captions", "AX_FEATURE_CAPTIONS", icon: "com.apple.accessibility-settings.icon.captions"),
+                               icon: .type("com.apple.accessibility-settings.icon.pointercontrol")),
+            accessibility.page("Captions", "AX_FEATURE_CAPTIONS",
+                               icon: .type("com.apple.accessibility-settings.icon.captions")),
 
             privacy,
-            privacy.page("Location Services", "Privacy_LocationServices", icon: "com.apple.graphic-icon.location"),
-            privacy.page("Camera", "Privacy_Camera", icon: "com.apple.graphic-icon.camera"),
-            privacy.page("Microphone", "Privacy_Microphone", icon: "com.apple.graphic-icon.microphone"),
-            privacy.page("Bluetooth Permissions", "Privacy_Bluetooth", icon: "com.apple.graphic-icon.bluetooth"),
+            privacy.page("Location Services", "Privacy_LocationServices", icon: .type("com.apple.graphic-icon.location")),
+            privacy.page("Camera", "Privacy_Camera", icon: .type("com.apple.graphic-icon.camera")),
+            privacy.page("Microphone", "Privacy_Microphone", icon: .type("com.apple.graphic-icon.microphone")),
+            privacy.page("Bluetooth Permissions", "Privacy_Bluetooth", icon: .type("com.apple.graphic-icon.bluetooth")),
             privacy.page("Accessibility Permissions", "Privacy_Accessibility",
-                         icon: "com.apple.graphic-icon.accessibility"),
-            privacy.page("Input Monitoring", "Privacy_ListenEvent", icon: "com.apple.graphic-icon.input-monitoring"),
+                         icon: .type("com.apple.graphic-icon.accessibility")),
+            privacy.page("Input Monitoring", "Privacy_ListenEvent", icon: .type("com.apple.graphic-icon.input-monitoring")),
             privacy.page("Full Disk Access", "Privacy_AllFiles",
-                         icon: "com.apple.settings.PrivacySecurity.extension.privacy-allfiles"),
+                         icon: .type("com.apple.settings.PrivacySecurity.extension.privacy-allfiles")),
             privacy.page("Files & Folders", "Privacy_FilesAndFolders",
-                         icon: "com.apple.settings.PrivacySecurity.extension.privacy-filesandfolders"),
+                         icon: .type("com.apple.settings.PrivacySecurity.extension.privacy-filesandfolders")),
             privacy.page("Screen & System Audio Recording", "Privacy_ScreenCapture",
                          synonyms: ["screen recording", "screen capture", "system audio recording"],
-                         icon: "com.apple.graphic-icon.screen-recording"),
-            privacy.page("Automation", "Privacy_Automation", icon: "com.apple.graphic-icon.automation"),
-            privacy.page("Developer Tools", "Privacy_DevTools", icon: "com.apple.graphic-icon.developer-tools"),
-            privacy.page("App Management", "Privacy_AppBundles", icon: "com.apple.graphic-icon.app-installation"),
-            privacy.page("Remote Desktop", "Privacy_RemoteDesktop", icon: "com.apple.graphic-icon.remote-desktop"),
+                         icon: .type("com.apple.graphic-icon.screen-recording")),
+            privacy.page("Automation", "Privacy_Automation", icon: .type("com.apple.graphic-icon.automation")),
+            privacy.page("Developer Tools", "Privacy_DevTools", icon: .type("com.apple.graphic-icon.developer-tools")),
+            privacy.page("App Management", "Privacy_AppBundles", icon: .bundle("/System/Applications/App Store.app")),
+            privacy.page("Remote Desktop", "Privacy_RemoteDesktop", icon: .type("com.apple.graphic-icon.remote-desktop")),
             privacy.page("FileVault", "FileVault", synonyms: ["disk encryption"],
-                         icon: "com.apple.settings.PrivacySecurity.extension.FileVault"),
+                         icon: .type("com.apple.settings.PrivacySecurity.extension.FileVault")),
             .init("Background Security Improvements", "SecurityImprovementsExtension",
-                  "com.apple.SecurityImprovements-Settings.extension"),
+                  "com.apple.SecurityImprovements-Settings.extension", parent: privacy),
         ]
         panes.append(hardware.battery
             ? SettingsPane("Battery", "PowerPreferences", "com.apple.Battery-Settings.extension",
                            synonyms: ["charging", "low power mode", "power"],
-                           icon: "com.apple.graphic-icon.battery")
+                           icon: .type("com.apple.graphic-icon.battery"))
             : SettingsPane("Energy Saver", "PowerPreferences", "com.apple.Battery-Settings.extension", synonyms: ["power"],
-                           icon: "com.apple.graphic-icon.energy"))
+                           icon: .type("com.apple.graphic-icon.energy")))
         switch hardware.login {
         case .touchID:
             panes.append(.init("Touch ID & Password", "Touch ID & Password", "com.apple.Touch-ID-Settings.extension",
-                               synonyms: ["fingerprint", "login password"], icon: "com.apple.Touch-ID-Settings.Sidebar-touch-id"))
+                               synonyms: ["fingerprint", "login password"],
+                               icon: .type("com.apple.Touch-ID-Settings.Sidebar-touch-id")))
         case .password:
             panes.append(.init("Login Password", "Touch ID & Password", "com.apple.Touch-ID-Settings.extension",
-                               icon: "com.apple.Touch-ID-Settings.Sidebar-password"))
+                               icon: .type("com.apple.Touch-ID-Settings.Sidebar-password")))
         case nil:
             break
         }
         if hardware.appleSilicon {
             panes.append(accessibility.page("Personal Voice", "AX_FEATURE_PERSONALVOICE",
-                                            icon: "com.apple.accessibility-settings.icon.personalvoice"))
+                                            icon: .type("com.apple.accessibility-settings.icon.personalvoice")))
         }
         panes.append(SettingsPane(hardware.appleSilicon ? "Apple Intelligence & Siri" : "Siri",
                                   "SiriPreferenceExtension", "com.apple.Siri-Settings.extension",
-                                  icon: hardware.appleSilicon ? "com.apple.graphic-icon.intelligence" : nil))
+                                  icon: .type(hardware.appleSilicon ? "com.apple.graphic-icon.intelligence"
+                                                                  : "com.apple.Siri-Settings.extension.icon")))
         if hardware.mouse {
             panes.append(.init("Mouse", "MouseExtension", "com.apple.Mouse-Settings.extension"))
         }

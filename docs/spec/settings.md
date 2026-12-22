@@ -77,9 +77,12 @@ bundles alone establishes which pages can be opened.
 Most extensions have the pane icon as their file icon. Some pages
 instead have a graphic type identifier, including the two different
 power icons. On macOS 26.6.2 the power extension's file icon was a generic
-plug-in. Resolve these icons through macOS, not by copying artwork into
-mini, and keep icon lookup [off the typing path](launcher.md#nothing-unbounded-between-a-key-and-the-screen).
+plug-in, and Privacy & Security specified the App Store app's icon for
+App Management. Resolve these icons through macOS, not by copying artwork
+into mini, and keep icon lookup [off the typing path](launcher.md#nothing-unbounded-between-a-key-and-the-screen).
 
 `NSWorkspace` returns a drawable placeholder when an icon lookup fails.
 Compare the rendered pixels with this Mac's generic icons before accepting
 an image, or a placeholder can prevent the fallback to the pane or app.
+The route alone does not identify the parent pane: Storage has its own
+extension but belongs to General.

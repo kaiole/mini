@@ -1,6 +1,7 @@
 import AppKit
 import MiniCore
 import Testing
+import UniformTypeIdentifiers
 @testable import mini
 
 private let laptop = SettingsHardware(battery: true, login: .touchID, appleSilicon: true, mouse: false, trackpad: true)
@@ -33,19 +34,25 @@ private let desktop = SettingsHardware(battery: false, login: .password, appleSi
         #expect(loginTitle(nil) == nil)
     }
 
+    private let renderer = IconRenderer(pixels: 48)
+
+    private func png(_ image: CGImage) throws -> Data {
+        try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
+    }
+
+    private func png(_ icon: Icon) throws -> Data {
+        try png(#require(renderer.render(icon)))
+    }
+
     @Test func missingIconsFallBackToThePaneThenTheApp() throws {
-        func png(_ icon: Icon) throws -> Data {
-            let image = try #require(icon.render(pixels: 48))
-            return try #require(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
-        }
         let pane = try #require(panes.first { $0.title == "Privacy & Security" })
         let missingType = "local.mini.nonexistent-icon"
         let parent = try png(.file(pane.path))
         let app = try png(.file(SettingsPane.app))
         #expect(parent != app)
-        #expect(try png(.settings(path: pane.path, type: missingType)) == parent)
-        #expect(try png(.settings(path: pane.path, type: "public.data")) == parent)
-        #expect(try png(.settings(path: "/no-such-settings-extension.appex", type: missingType)) == app)
+        #expect(try png(.settings([.type(missingType)] + pane.iconSources)) == parent)
+        #expect(try png(.settings([.type("public.data")] + pane.iconSources)) == parent)
+        #expect(try png(.settings([.type(missingType), .bundle("/no-such-settings-extension.appex")])) == app)
 
         let bundle = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).appex")
         let contents = bundle.appending(path: "Contents")
@@ -53,7 +60,20 @@ private let desktop = SettingsHardware(battery: false, login: .password, appleSi
         defer { try? FileManager.default.removeItem(at: bundle) }
         let info = ["CFBundleIdentifier": "local.mini.empty", "CFBundleIconName": "Missing", "CFBundlePackageType": "XPC!"]
         try PropertyListEncoder().encode(info).write(to: contents.appending(path: "Info.plist"))
-        #expect(try png(.settings(path: bundle.path, type: nil)) == app)
+        #expect(try png(.settings([.bundle(bundle.path)])) == app)
+    }
+
+    @Test func separateExtensionsFallBackToTheirParentPanes() throws {
+        for (title, parentTitle) in [("Storage", "General"), ("Background Security Improvements", "Privacy & Security")] {
+            let child = try #require(panes.first { $0.title == title })
+            let parent = try #require(panes.first { $0.title == parentTitle })
+            try #require(child.iconSources == [.bundle(child.path)] + parent.iconSources)
+            let fallback = try png(.settings(parent.iconSources))
+            #expect(try fallback != png(.file(SettingsPane.app)))
+            var sources = child.iconSources
+            sources[0] = .bundle("/no-such-settings-extension.appex")
+            #expect(try png(.settings(sources)) == fallback)
+        }
     }
 
     @Test func directAndNestedRoutesKeepSeparateLearningAndIcons() throws {
@@ -63,7 +83,7 @@ private let desktop = SettingsHardware(battery: false, login: .password, appleSi
         #expect(child.url.absoluteString == "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_AllFiles")
         #expect(child.id != parent.id)
         #expect(child.path == parent.path)
-        #expect(child.iconType != parent.iconType)
+        #expect(child.iconSources.dropFirst().elementsEqual(parent.iconSources))
         #expect(panes.first { $0.title == "Keyboard Shortcuts" }?.url.absoluteString == "x-apple.systempreferences:com.apple.Keyboard-Settings.extension?Shortcuts")
     }
 
@@ -95,11 +115,28 @@ private let desktop = SettingsHardware(battery: false, login: .password, appleSi
         #expect(results.map { catalog.entries[$0].title } == ["Work Volume", "Sound", "Music"])
     }
 
-    @Test func batteryUsesTheNativeTypeAndOpensItsOwnRoute() throws {
+    @Test func nativeArtworkTakesPriorityOverThePaneAndApp() throws {
+        let catalog = Catalog(applications: [], panes: panes, config: Config(), caffeineOn: false)
+        for (title, identifier, fallback) in [
+            ("Battery", "com.apple.graphic-icon.battery", SettingsPane.app),
+            ("Full Disk Access", "com.apple.settings.PrivacySecurity.extension.privacy-allfiles",
+             "/System/Library/ExtensionKit/Extensions/SecurityPrivacyExtension.appex"),
+        ] {
+            let entry = try #require(catalog.entries.first { $0.title == title })
+            let type = try #require(UTType(identifier))
+            var rect = NSRect(x: 0, y: 0, width: 48, height: 48)
+            let native = try #require(NSWorkspace.shared.icon(for: type).cgImage(forProposedRect: &rect, context: nil, hints: nil))
+            let rendered = try png(entry.icon)
+            #expect(try rendered == png(native))
+            #expect(try rendered != png(.file(fallback)))
+        }
+        let management = try #require(catalog.entries.first { $0.title == "App Management" })
+        #expect(try png(management.icon) == png(.file("/System/Applications/App Store.app")))
+    }
+
+    @Test func batteryOpensItsOwnRoute() throws {
         let catalog = Catalog(applications: [], panes: panes, config: Config(), caffeineOn: false)
         let entry = try #require(catalog.entries.first { $0.title == "Battery" })
-        #expect(entry.icon == .settings(path: "/System/Library/ExtensionKit/Extensions/PowerPreferences.appex",
-                                        type: "com.apple.graphic-icon.battery"))
         #expect(entry.action == .openSettings(URL(string: "x-apple.systempreferences:com.apple.Battery-Settings.extension")!))
     }
 

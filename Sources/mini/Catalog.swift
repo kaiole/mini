@@ -3,7 +3,7 @@ import MiniCore
 
 enum Icon: Hashable, Sendable {
     case file(String)
-    case settings(path: String, type: String?)
+    case settings([SettingsPane.IconSource])
     case symbol(String)
 }
 
@@ -56,7 +56,7 @@ struct Catalog {
         if features.systemSettings {
             for pane in panes {
                 add(Entry(id: pane.id, title: pane.title, category: "System Settings",
-                          icon: .settings(path: pane.path, type: pane.iconType), action: .openSettings(pane.url)),
+                          icon: .settings(pane.iconSources), action: .openSettings(pane.url)),
                     names: pane.names, synonyms: pane.synonyms)
             }
         }
