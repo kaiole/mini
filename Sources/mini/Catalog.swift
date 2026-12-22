@@ -91,7 +91,7 @@ struct Catalog {
             add(Entry(id: "folder:" + folder.normalizedKey, title: folder.key, category: "Folder", location: folder.target,
                       alwaysShowsLocation: true, icon: .file(Paths.expanded(folder.target)),
                       action: .openFolder(folder.target)),
-                names: [], shortcuts: [folder.normalizedKey])
+                names: [folder.key], shortcuts: [folder.normalizedKey])
         }
     }
 

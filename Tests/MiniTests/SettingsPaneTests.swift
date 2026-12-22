@@ -82,6 +82,19 @@ private let desktop = SettingsHardware(battery: false, login: .password, appleSi
         }
     }
 
+    @Test func laterWordsOfDisplayedNamesOutrankSynonymPrefixesButAliasWordsDoNot() throws {
+        let config = try Config.parse("""
+        [aliases]
+        "my volume" = "Music"
+        [folders]
+        "Work Volume" = "/Volumes/Work"
+        """)
+        let music = AppRecord(path: "/System/Applications/Music.app", name: "Music")
+        let catalog = Catalog(applications: [music], panes: panes, config: config, caffeineOn: false)
+        let results = Search.results(for: "vol", in: catalog.items, fuzzy: false, learned: nil)
+        #expect(results.map { catalog.entries[$0].title } == ["Work Volume", "Sound", "Music"])
+    }
+
     @Test func batteryUsesTheNativeTypeAndOpensItsOwnRoute() throws {
         let catalog = Catalog(applications: [], panes: panes, config: Config(), caffeineOn: false)
         let entry = try #require(catalog.entries.first { $0.title == "Battery" })

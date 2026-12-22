@@ -133,7 +133,7 @@ public enum Search {
     static func rank(_ q: String, _ compact: String, _ m: MatchText, fuzzy: Bool, exact: MatchRank) -> MatchRank? {
         if m.text == q { return exact }
         if m.text.hasPrefix(q) { return .prefix }
-        if m.laterWords.contains(where: { m.text[$0...].hasPrefix(q) }) { return .laterWordPrefix }
+        if exact == .nameExact, m.laterWords.contains(where: { m.text[$0...].hasPrefix(q) }) { return .laterWordPrefix }
         if fuzzy, compact.count >= 2, m.initials.count >= 2, m.initials.hasPrefix(compact) { return .initials }
         if m.text.contains(q) { return .contiguous }
         if fuzzy, isSubsequence(compact, of: m.text) { return .inOrder }
