@@ -43,12 +43,18 @@ private func apps(_ names: String...) -> [SearchItem] {
             SearchItem(id: "g", title: "Overseas", names: ["Overseas"]),
             SearchItem(id: "f", title: "Envsx", names: ["Envsx"]),
             SearchItem(id: "e", title: "Very Slow", names: ["Very Slow"]),
+            SearchItem(id: "prefix", title: "Zoom", names: ["Zoom"], synonyms: ["vsync"]),
             SearchItem(id: "d", title: "Big vs", names: ["Big vs"]),
             SearchItem(id: "c", title: "vsx", names: ["vsx"]),
+            SearchItem(id: "exact", title: "Displays", names: ["Displays"], synonyms: ["vs"]),
             SearchItem(id: "b", title: "vs", names: ["vs"]),
             SearchItem(id: "a", title: "Other", names: ["Other"], shortcuts: ["vs"]),
         ]
-        #expect(titles("vs", items) == ["Other", "vs", "vsx", "Big vs", "Very Slow", "Envsx", "Overseas"])
+        let expected = ["Other", "vs", "Displays", "vsx", "Big vs", "Zoom", "Very Slow", "Envsx", "Overseas"]
+        #expect(titles("vs", items) == expected)
+        var learned = Learned()
+        learned.record(query: "vs", id: "prefix")
+        #expect(titles("vs", items, learned: learned) == expected)
     }
 
     @Test func synonymsRankBelowNamesAndDoNotFuzzyMatch() {

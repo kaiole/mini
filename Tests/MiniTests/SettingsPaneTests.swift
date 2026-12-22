@@ -11,7 +11,7 @@ private let desktop = SettingsHardware(battery: false, login: .password, appleSi
 
     @Test func hardwareSelectsOneRepresentationPerRoute() {
         let other = SettingsPane.destinations(for: desktop)
-        let mobile: Set = ["Battery", "Touch ID & Password", "Apple Intelligence & Siri", "Trackpad"]
+        let mobile: Set = ["Battery", "Touch ID & Password", "Apple Intelligence & Siri", "Personal Voice", "Trackpad"]
         let stationary: Set = ["Energy Saver", "Login Password", "Siri", "Mouse"]
         let a = Set(panes.map(\.title)), b = Set(other.map(\.title))
         #expect(a.subtracting(b) == mobile)
@@ -44,7 +44,16 @@ private let desktop = SettingsHardware(battery: false, login: .password, appleSi
         let app = try png(.file(SettingsPane.app))
         #expect(parent != app)
         #expect(try png(.settings(path: pane.path, type: missingType)) == parent)
+        #expect(try png(.settings(path: pane.path, type: "public.data")) == parent)
         #expect(try png(.settings(path: "/no-such-settings-extension.appex", type: missingType)) == app)
+
+        let bundle = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).appex")
+        let contents = bundle.appending(path: "Contents")
+        try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: bundle) }
+        let info = ["CFBundleIdentifier": "local.mini.empty", "CFBundleIconName": "Missing", "CFBundlePackageType": "XPC!"]
+        try PropertyListEncoder().encode(info).write(to: contents.appending(path: "Info.plist"))
+        #expect(try png(.settings(path: bundle.path, type: nil)) == app)
     }
 
     @Test func directAndNestedRoutesKeepSeparateLearningAndIcons() throws {

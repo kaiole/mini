@@ -124,8 +124,6 @@ struct SettingsPane: Sendable {
             accessibility.page("Pointer Control", "AX_FEATURE_POINTERCONTROL",
                                icon: "com.apple.accessibility-settings.icon.pointercontrol"),
             accessibility.page("Captions", "AX_FEATURE_CAPTIONS", icon: "com.apple.accessibility-settings.icon.captions"),
-            accessibility.page("Personal Voice", "AX_FEATURE_PERSONALVOICE",
-                               icon: "com.apple.accessibility-settings.icon.personalvoice"),
 
             privacy,
             privacy.page("Location Services", "Privacy_LocationServices", icon: "com.apple.graphic-icon.location"),
@@ -166,6 +164,10 @@ struct SettingsPane: Sendable {
                                icon: "com.apple.Touch-ID-Settings.Sidebar-password"))
         case nil:
             break
+        }
+        if hardware.appleSilicon {
+            panes.append(accessibility.page("Personal Voice", "AX_FEATURE_PERSONALVOICE",
+                                            icon: "com.apple.accessibility-settings.icon.personalvoice"))
         }
         panes.append(SettingsPane(hardware.appleSilicon ? "Apple Intelligence & Siri" : "Siri",
                                   "SiriPreferenceExtension", "com.apple.Siri-Settings.extension",

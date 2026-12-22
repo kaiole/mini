@@ -133,6 +133,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func rebuildCatalog() {
         catalog = Catalog(applications: applications.records, panes: devices.panes,
                           config: settings.config, caffeineOn: caffeine.isOn)
+        guard settings.theme.results.showIcons else { return }
         icons.load(catalog.entries.compactMap {
             if case .symbol = $0.icon { return nil }
             return $0.id.hasPrefix("folder:") ? nil : $0.icon

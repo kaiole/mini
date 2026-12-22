@@ -22,7 +22,7 @@ Include these pages where available:
   Password or Login Password.
 - Keyboard, Keyboard Shortcuts, Trackpad, Mouse, Printers & Scanners.
 - Accessibility, VoiceOver, Zoom, Voice Control, Motion, Pointer Control,
-  Captions, Personal Voice.
+  Captions, Personal Voice (Apple silicon only).
 - Privacy & Security, Location Services, Camera, Microphone, Bluetooth
   permissions, Accessibility permissions, Input Monitoring, Full Disk
   Access, Files & Folders, Screen & System Audio Recording, Automation,
@@ -79,3 +79,7 @@ instead have a graphic type identifier, including the two different
 power icons. On macOS 26.6.2 the power extension's file icon was a generic
 plug-in. Resolve these icons through macOS, not by copying artwork into
 mini, and keep icon lookup [off the typing path](launcher.md#nothing-unbounded-between-a-key-and-the-screen).
+
+`NSWorkspace` returns a drawable placeholder when an icon lookup fails.
+Compare the rendered pixels with this Mac's generic icons before accepting
+an image, or a placeholder can prevent the fallback to the pane or app.

@@ -57,12 +57,15 @@ final class SettingsDevices: NSObject, LAEnvironment.Observer {
         ] as CFArray)
         let changed: IOHIDDeviceCallback = { context, _, _, _ in
             guard let context else { return }
-            MainActor.assumeIsolated { Unmanaged<SettingsDevices>.fromOpaque(context).takeUnretainedValue().refresh() }
+            let devices = Unmanaged<SettingsDevices>.fromOpaque(context).takeUnretainedValue()
+            // IOKit removes the device from IOHIDManagerCopyDevices only after the callback returns.
+            DispatchQueue.main.async { devices.refresh() }
         }
         let context = Unmanaged.passUnretained(self).toOpaque()
         IOHIDManagerRegisterDeviceMatchingCallback(manager, changed, context)
         IOHIDManagerRegisterDeviceRemovalCallback(manager, changed, context)
         IOHIDManagerSetDispatchQueue(manager, .main)
+        IOHIDManagerSetCancelHandler(manager) { withExtendedLifetime(manager) {} }
         IOHIDManagerActivate(manager)
         LAEnvironment.currentUser.addObserver(self)
         refresh()

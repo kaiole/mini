@@ -53,13 +53,23 @@ extension Icon {
         case .file(let path):
             return draw(workspace.icon(forFile: path))
         case .settings(let path, let identifier):
-            if let identifier, let type = UTType(identifier), let image = draw(workspace.icon(for: type)) {
+            // NSWorkspace can return drawable placeholders for both missing type and file icons.
+            func artwork(_ source: NSImage) -> CGImage? {
+                guard let image = draw(source), let data = image.dataProvider?.data else { return nil }
+                for type: UTType in [.data, .item, .applicationExtension] {
+                    if let placeholder = draw(workspace.icon(for: type))?.dataProvider?.data,
+                       CFEqual(data, placeholder) { return nil }
+                }
+                return image
+            }
+
+            if let identifier, let type = UTType(identifier), let image = artwork(workspace.icon(for: type)) {
                 return image
             }
             // A legacy CFBundleIconFile alone can yield the generic plug-in, notably for Battery.
             if let info = Bundle(path: path)?.infoDictionary,
                info["CFBundleIcons"] != nil || info["CFBundleIconName"] != nil,
-               let image = draw(workspace.icon(forFile: path)) { return image }
+               let image = artwork(workspace.icon(forFile: path)) { return image }
             return draw(workspace.icon(forFile: SettingsPane.app))
         case .symbol:
             return nil
