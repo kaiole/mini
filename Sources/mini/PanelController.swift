@@ -222,9 +222,9 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
         layout()
     }
 
-    func iconLoaded(_ path: String) {
+    func iconLoaded(_ icon: Icon) {
         guard panel.isVisible else { return }
-        let changed = IndexSet(rows.indices.filter { rows[$0].entry.icon == .file(path) })
+        let changed = IndexSet(rows.indices.filter { rows[$0].entry.icon == icon })
         if !changed.isEmpty { table.reloadData(forRowIndexes: changed, columnIndexes: [0]) }
     }
 
@@ -402,8 +402,8 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
         let entry = rows[row].entry
         let icon: NSImage?
         switch entry.icon {
-        case .file(let path):
-            icon = style.showIcons ? icons.icon(forFile: path) : nil
+        case .file, .settings:
+            icon = style.showIcons ? icons.image(for: entry.icon) : nil
         case .symbol(let name):
             icon = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
                 .withSymbolConfiguration(.init(pointSize: style.iconSize * 0.7, weight: .regular))

@@ -1,12 +1,12 @@
 import AppKit
+import UniformTypeIdentifiers
 
-/// File icons, rendered off the main thread so that a row never waits for its icon.
 @MainActor
 final class IconCache {
-    private var images: [String: NSImage] = [:]
-    private var requested: Set<String> = []
+    private var images: [Icon: NSImage] = [:]
+    private var requested: Set<Icon> = []
     private var pointSize: CGFloat = 24
-    var onLoad: (String) -> Void = { _ in }
+    var onLoad: (Icon) -> Void = { _ in }
 
     func setSize(_ size: CGFloat) {
         guard size != pointSize else { return }
@@ -15,31 +15,54 @@ final class IconCache {
         requested = []
     }
 
-    /// The icon if it is loaded; otherwise nil, and onLoad is called once it is.
-    func icon(forFile path: String) -> NSImage? {
-        if let image = images[path] { return image }
-        load([path])
+    func image(for icon: Icon) -> NSImage? {
+        if let image = images[icon] { return image }
+        load([icon])
         return nil
     }
 
-    func load(_ paths: [String]) {
-        let wanted = paths.filter { requested.insert($0).inserted }
+    func load(_ icons: [Icon]) {
+        let wanted = icons.filter { requested.insert($0).inserted }
         guard !wanted.isEmpty else { return }
         let size = pointSize
         let scale = NSScreen.screens.map(\.backingScaleFactor).max() ?? 2
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            for path in wanted {
-                let icon = NSWorkspace.shared.icon(forFile: path)
-                var rect = NSRect(x: 0, y: 0, width: size * scale, height: size * scale)
-                guard let image = icon.cgImage(forProposedRect: &rect, context: nil, hints: nil) else { continue }
+            for icon in wanted {
+                guard let image = icon.render(pixels: size * scale) else { continue }
                 DispatchQueue.main.async {
                     MainActor.assumeIsolated {
                         guard let self, self.pointSize == size else { return }
-                        self.images[path] = NSImage(cgImage: image, size: NSSize(width: size, height: size))
-                        self.onLoad(path)
+                        self.images[icon] = NSImage(cgImage: image, size: NSSize(width: size, height: size))
+                        self.onLoad(icon)
                     }
                 }
             }
+        }
+    }
+}
+
+extension Icon {
+    func render(pixels: CGFloat) -> CGImage? {
+        func draw(_ image: NSImage) -> CGImage? {
+            var rect = NSRect(x: 0, y: 0, width: pixels, height: pixels)
+            return image.cgImage(forProposedRect: &rect, context: nil, hints: nil)
+        }
+
+        let workspace = NSWorkspace.shared
+        switch self {
+        case .file(let path):
+            return draw(workspace.icon(forFile: path))
+        case .settings(let path, let identifier):
+            if let identifier, let type = UTType(identifier), let image = draw(workspace.icon(for: type)) {
+                return image
+            }
+            // A legacy CFBundleIconFile alone can yield the generic plug-in, notably for Battery.
+            if let info = Bundle(path: path)?.infoDictionary,
+               info["CFBundleIcons"] != nil || info["CFBundleIconName"] != nil,
+               let image = draw(workspace.icon(forFile: path)) { return image }
+            return draw(workspace.icon(forFile: SettingsPane.app))
+        case .symbol:
+            return nil
         }
     }
 }

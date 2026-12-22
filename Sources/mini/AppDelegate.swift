@@ -13,6 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let settings = SettingsStore()
     private let hotkeys = HotkeyCenter()
     private let applications = Applications()
+    private let devices = SettingsDevices()
     private let learnedStore = LearnedStore()
     private let caffeine = Caffeine()
     private let icons = IconCache()
@@ -49,7 +50,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         hotkeys.onPress = { [unowned self] in self.panel.toggle() }
-        icons.onLoad = { [unowned self] path in self.panel.iconLoaded(path) }
+        icons.onLoad = { [unowned self] icon in self.panel.iconLoaded(icon) }
+        devices.onChange = { [unowned self] in
+            self.rebuildCatalog()
+            self.panel.refresh()
+        }
         applications.onChange = { [unowned self] in self.configurationChanged() }
         settings.onChange = { [unowned self] in self.configurationChanged() }
 
@@ -80,6 +85,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        devices.stop()
         caffeine.stop()
         learnedStore.flush()
     }
@@ -118,12 +124,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             loginMessage = LoginItem.apply(config.launchAtLogin)
         }
         if !config.features.caffeine { caffeine.stop() }
-        catalog = Catalog(applications: applications.records, config: config, caffeineOn: caffeine.isOn)
-        icons.load(catalog.entries.compactMap {
-            if case .file(let path) = $0.icon, !$0.id.hasPrefix("folder:") { path } else { nil }
-        })
+        if config.features.systemSettings { devices.start() } else { devices.stop() }
         panel.apply(theme: settings.theme, maxResults: config.maxResults)
+        rebuildCatalog()
         panel.refresh()
+    }
+
+    private func rebuildCatalog() {
+        catalog = Catalog(applications: applications.records, panes: devices.panes,
+                          config: settings.config, caffeineOn: caffeine.isOn)
+        icons.load(catalog.entries.compactMap {
+            if case .symbol = $0.icon { return nil }
+            return $0.id.hasPrefix("folder:") ? nil : $0.icon
+        })
     }
 
     private func applyHotkey() {
@@ -248,7 +261,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             panel.dismiss(.command)
             finish(entry, query: query, failure: nil)
-            catalog = Catalog(applications: applications.records, config: settings.config, caffeineOn: caffeine.isOn)
+            rebuildCatalog()
         case .quit:
             panel.dismiss(.activation)
             NSApp.terminate(nil)

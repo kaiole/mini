@@ -1,8 +1,9 @@
 import AppKit
 import MiniCore
 
-enum Icon: Equatable, Sendable {
+enum Icon: Hashable, Sendable {
     case file(String)
+    case settings(path: String, type: String?)
     case symbol(String)
 }
 
@@ -49,14 +50,14 @@ struct Catalog {
 
     init() {}
 
-    init(applications: [AppRecord], config: Config, caffeineOn: Bool) {
+    init(applications: [AppRecord], panes: [SettingsPane], config: Config, caffeineOn: Bool) {
         let features = config.features
         if features.applications { addApplications(applications, aliases: config.aliases) }
         if features.systemSettings {
-            for pane in SettingsPane.available {
-                add(Entry(id: "settings:" + pane.bundleID, title: pane.title, category: "System Settings",
-                          icon: .file(SettingsPane.app), action: .openSettings(pane.url)),
-                    names: [pane.title] + pane.terms)
+            for pane in panes {
+                add(Entry(id: pane.id, title: pane.title, category: "System Settings",
+                          icon: .settings(path: pane.path, type: pane.iconType), action: .openSettings(pane.url)),
+                    names: pane.names, synonyms: pane.synonyms)
             }
         }
         if features.powerCommands {
@@ -124,43 +125,10 @@ struct Catalog {
         Entry(id: "command:" + id, title: title, category: "System", icon: .symbol(symbol), action: action)
     }
 
-    private mutating func add(_ entry: Entry, names: [String], shortcuts: [String] = [], exactShortcutOnly: Bool = false) {
+    private mutating func add(_ entry: Entry, names: [String], shortcuts: [String] = [],
+                              synonyms: [String] = [], exactShortcutOnly: Bool = false) {
         entries.append(entry)
         items.append(SearchItem(id: entry.id, title: entry.title, names: names, shortcuts: shortcuts,
-                                exactShortcutOnly: exactShortcutOnly))
-    }
-}
-
-struct SettingsPane: Sendable {
-    let title: String
-    let terms: [String]
-    /// The settings extension in /System/Library/ExtensionKit/Extensions that draws the pane.
-    let extensionName: String
-    let bundleID: String
-
-    var url: URL { URL(string: "x-apple.systempreferences:" + bundleID)! }
-
-    static let app = "/System/Applications/System Settings.app"
-
-    static let all = [
-        SettingsPane(title: "Storage", terms: ["storage"], extensionName: "Storage", bundleID: "com.apple.settings.Storage"),
-        SettingsPane(title: "Software Update", terms: ["software update"], extensionName: "SoftwareUpdateSettingsExtension",
-                     bundleID: "com.apple.Software-Update-Settings.extension"),
-        SettingsPane(title: "Login Items & Extensions", terms: ["login items"], extensionName: "LoginItems",
-                     bundleID: "com.apple.LoginItems-Settings.extension"),
-        SettingsPane(title: "Wi-Fi", terms: ["wifi", "wi-fi"], extensionName: "Wi-Fi", bundleID: "com.apple.wifi-settings-extension"),
-        SettingsPane(title: "Bluetooth", terms: ["bluetooth"], extensionName: "Bluetooth", bundleID: "com.apple.BluetoothSettings"),
-        SettingsPane(title: "Displays", terms: ["displays"], extensionName: "DisplaysExt",
-                     bundleID: "com.apple.Displays-Settings.extension"),
-        SettingsPane(title: "Sound", terms: ["sound"], extensionName: "Sound", bundleID: "com.apple.Sound-Settings.extension"),
-        SettingsPane(title: "Keyboard", terms: ["keyboard"], extensionName: "KeyboardSettings",
-                     bundleID: "com.apple.Keyboard-Settings.extension"),
-        SettingsPane(title: "Privacy & Security", terms: ["privacy"], extensionName: "SecurityPrivacyExtension",
-                     bundleID: "com.apple.settings.PrivacySecurity.extension"),
-    ]
-
-    /// The panes whose extension this Mac has.
-    static let available = all.filter {
-        Bundle(path: "/System/Library/ExtensionKit/Extensions/\($0.extensionName).appex")?.bundleIdentifier == $0.bundleID
+                                synonyms: synonyms, exactShortcutOnly: exactShortcutOnly))
     }
 }

@@ -17,5 +17,6 @@ let package = Package(
             ]
         ),
         .testTarget(name: "MiniCoreTests", dependencies: ["MiniCore"]),
+        .testTarget(name: "MiniTests", dependencies: ["mini", "MiniCore"]),
     ]
 )
