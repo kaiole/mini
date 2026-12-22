@@ -51,6 +51,19 @@ private func apps(_ names: String...) -> [SearchItem] {
         #expect(titles("vs", items) == ["Other", "vs", "vsx", "Big vs", "Very Slow", "Envsx", "Overseas"])
     }
 
+    @Test func synonymsRankBelowNamesAndDoNotFuzzyMatch() {
+        let items = apps("Sleep", "Sleep Timer", "Display Sleep") + [
+            SearchItem(id: "pane", title: "Lock Screen Settings", names: ["Lock Screen Settings"],
+                       synonyms: ["Sleep", "sleep timer"]),
+        ]
+        var learned = Learned()
+        learned.record(query: "sleep", id: "pane")
+        #expect(titles("sleep", items, learned: learned) == ["Sleep", "Lock Screen Settings", "Sleep Timer", "Display Sleep"])
+        #expect(titles("sle", items, fuzzy: false) == ["Sleep", "Sleep Timer", "Display Sleep", "Lock Screen Settings"])
+        #expect(!titles("slp", items).contains("Lock Screen Settings"))
+        #expect(!titles("timer", items).contains("Lock Screen Settings"))
+    }
+
     @Test func eachDestinationOnceEvenWhenNameAndAliasMatch() {
         let items = [SearchItem(id: "t", title: "Terminal", names: ["Terminal"], shortcuts: ["term"])]
         #expect(titles("term", items) == ["Terminal"])

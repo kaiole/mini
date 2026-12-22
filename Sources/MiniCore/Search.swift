@@ -4,8 +4,10 @@ import Foundation
 public enum MatchRank: Int, Comparable, Sendable {
     case shortcutExact = 1
     case nameExact
+    case synonymExact
     case prefix
     case laterWordPrefix
+    case synonymPrefix
     case initials
     case contiguous
     case inOrder
@@ -19,15 +21,18 @@ public struct SearchItem: Sendable {
     public let title: String
     let names: [MatchText]
     let shortcuts: [MatchText]
+    let synonyms: [String]
     /// Matches only a query that is exactly one of its shortcuts.
     let exactShortcutOnly: Bool
 
     /// names are matched and ranked as the result's name; shortcuts are aliases and folder keys.
-    public init(id: String, title: String, names: [String], shortcuts: [String] = [], exactShortcutOnly: Bool = false) {
+    public init(id: String, title: String, names: [String], shortcuts: [String] = [],
+                synonyms: [String] = [], exactShortcutOnly: Bool = false) {
         self.id = id
         self.title = title
         self.names = names.map(MatchText.init)
         self.shortcuts = shortcuts.map(MatchText.init)
+        self.synonyms = synonyms.map(Search.normalize)
         self.exactShortcutOnly = exactShortcutOnly
     }
 }
@@ -117,6 +122,10 @@ public enum Search {
                     best = rank
                 }
             }
+        }
+        for synonym in item.synonyms where synonym.hasPrefix(q) {
+            let rank: MatchRank = synonym == q ? .synonymExact : .synonymPrefix
+            if best.map({ rank < $0 }) ?? true { best = rank }
         }
         return best
     }

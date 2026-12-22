@@ -7,7 +7,8 @@ Ignore leading and trailing whitespace and letter case. An empty or
 whitespace-only query has no results. Never send a query to a web search,
 a shell, or a general file search.
 
-Match names and explicitly configured shortcuts. With fuzzy search on,
+Match names and explicitly configured shortcuts. Also match the start of
+[settings synonyms](settings.md#direct-destinations). With fuzzy search on,
 also match initials and letters in order, so `am` can find Activity Monitor
 and `sfr` can find Safari. With it off, require a contiguous match;
 initials do not count.
@@ -18,12 +19,14 @@ Rank each result by its strongest match, best first:
 
 1. Exact [alias](shortcuts.md#application-aliases) or configured folder key.
 2. Exact result name.
-3. Prefix of the name or shortcut.
-4. Prefix of a later word of the name, so `code` finds Visual Studio
+3. Exact settings synonym, so `sleep` finds Sleep before Lock Screen Settings.
+4. Prefix of the name or shortcut.
+5. Prefix of a later word of the name, so `code` finds Visual Studio
    Code.
-5. Initials.
-6. Other contiguous text.
-7. Other fuzzy matches.
+6. Prefix of a settings synonym. Do not fuzzy-match synonyms.
+7. Initials.
+8. Other contiguous text.
+9. Other fuzzy matches.
 
 Show each destination only once, even when both its name and alias match.
 Within a match group, order by:
