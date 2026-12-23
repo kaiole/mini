@@ -85,5 +85,5 @@ and exits. A second instance [started at login](configuration.md#a-login-launch-
 exits without requesting the panel.
 
 On macOS 26.6.2 a second process couldn't claim an existing name.
-Apple doesn't document the reason port creation fails. If no owner
-answers to the name, mini continues without a port.
+Apple doesn't document the reason port creation fails. If mini can't
+find a remote port by that name, it continues without a port.
