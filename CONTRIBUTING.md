@@ -45,9 +45,10 @@ You'll need the [build tools](README.md#install), Git and Python 3.
    engineering decisions and [project conventions](AGENTS.md).
    If behavior changes, update the spec first and include it in the
    same pull request.
-3. For a bug fix, add a regression test where practical. To try the app,
-   quit the running copy with `quit mini` before you
-   [build and open](README.md#build-from-source) the new one.
+3. For a bug fix, add a regression test where practical. For example,
+   run `swift test --filter SearchTests` to check [search](Sources/MiniCore/Search.swift)
+   against [its tests](Tests/MiniCoreTests/SearchTests.swift). To try the
+   app, [build and open it](README.md#build-from-source).
 4. Run `./check` from the repository root to check documentation links,
    build mini and run the tests.
 5. Open a pull request against `main`. Describe the change, link related

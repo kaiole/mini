@@ -12,16 +12,23 @@ on your Mac.
 
 ### Homebrew
 
+Homebrew installs a tagged [release](https://github.com/kaiole/mini/releases),
+which may not include the latest changes on `main`.
+
 ```sh
 brew install kaiole/tap/mini
 mini
 ```
 
 To upgrade, quit mini, run `brew upgrade kaiole/tap/mini`, then run
-`mini` again. To uninstall, run `brew uninstall kaiole/tap/mini`.
-Your configuration files stay in place.
+`mini` again. To uninstall, quit mini and run `brew uninstall kaiole/tap/mini`.
+Your configuration files and [learned preferences](docs/spec/search.md#order)
+stay in place.
 
 ### Build from source
+
+If mini is running, type `quit mini` and press **Return** first. Otherwise
+opening the new build can bring up the old copy's panel.
 
 From the repository root:
 
@@ -30,7 +37,7 @@ From the repository root:
 open build/mini.app
 ```
 
-## Usage
+## First launch
 
 mini opens with an empty search field. Type `saf` to find Safari and
 press **Return** to open it or bring it forward. Use **↑** and **↓**
@@ -67,6 +74,11 @@ hotkey = "ctrl+opt+k"
 [folders]
 dl = "~/Downloads"
 ```
+
+By default, mini [ranks matches](docs/spec/search.md#order) using your
+past choices. It stores queries with their selected results on your Mac.
+To turn off learning, set `learn_preferences = false` in the
+[search section](docs/spec/configuration.md#search) of `config.toml`.
 
 ## Contributing
 
