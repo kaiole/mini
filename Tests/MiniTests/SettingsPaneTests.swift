@@ -24,6 +24,15 @@ private let desktop = SettingsHardware(battery: false, login: .password, appleSi
         #expect(other.allSatisfy { !$0.synonyms.contains("charging") && !$0.synonyms.contains("fingerprint") })
     }
 
+    @Test func trackpadAdvertisingMouseUsageIsNotASeparateMouse() {
+        let mouse = ["DeviceUsagePage": 1, "DeviceUsage": 2]
+        let trackpad = ["DeviceUsagePage": 13, "DeviceUsage": 5]
+        #expect(PointingDevice(usages: [mouse, trackpad]) == .trackpad)
+        #expect(PointingDevice(usages: [trackpad]) == .trackpad)
+        #expect(PointingDevice(usages: [mouse]) == .mouse)
+        #expect(PointingDevice(usages: []) == nil)
+    }
+
     @Test func loginPaneFollowsTouchIDWithoutChangingPointingDevices() {
         func loginTitle(_ login: SettingsHardware.Login?) -> String? {
             let mac = SettingsHardware(battery: false, login: login, appleSilicon: true, mouse: true, trackpad: false)

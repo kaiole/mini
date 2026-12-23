@@ -3,6 +3,20 @@ import IOKit.hid
 import IOKit.ps
 import LocalAuthentication
 
+enum PointingDevice {
+    case mouse, trackpad
+
+    static let mouseUsage = [kIOHIDDeviceUsagePageKey: kHIDPage_GenericDesktop, kIOHIDDeviceUsageKey: kHIDUsage_GD_Mouse]
+    static let trackpadUsage = [kIOHIDDeviceUsagePageKey: kHIDPage_Digitizer, kIOHIDDeviceUsageKey: kHIDUsage_Dig_TouchPad]
+
+    init?(usages: [[String: Int]]) {
+        // The built-in trackpad advertises both usages.
+        if usages.contains(Self.trackpadUsage) { self = .trackpad }
+        else if usages.contains(Self.mouseUsage) { self = .mouse }
+        else { return nil }
+    }
+}
+
 struct SettingsHardware: Equatable {
     enum Login { case password, touchID }
 
@@ -14,12 +28,14 @@ struct SettingsHardware: Equatable {
 
     fileprivate static func current(_ manager: IOHIDManager) -> SettingsHardware {
         let devices = IOHIDManagerCopyDevices(manager) as? Set<IOHIDDevice> ?? []
-        // The built-in trackpad advertises both the mouse and touchpad usages.
-        let trackpads = devices.filter { IOHIDDeviceConformsTo($0, UInt32(kHIDPage_Digitizer), UInt32(kHIDUsage_Dig_TouchPad)) }
+        let pointingDevices = devices.compactMap { device -> PointingDevice? in
+            let usages = IOHIDDeviceGetProperty(device, kIOHIDDeviceUsagePairsKey as CFString)
+            return PointingDevice(usages: usages as? [[String: Int]] ?? [])
+        }
         let touchID = LAEnvironment.currentUser.state.biometry?.biometryType == .touchID
         let login: Login? = NSUserName() == "Guest" ? nil : (touchID ? .touchID : .password)
         return SettingsHardware(battery: hasBattery, login: login, appleSilicon: isAppleSilicon,
-                                mouse: devices.count > trackpads.count, trackpad: !trackpads.isEmpty)
+                                mouse: pointingDevices.contains(.mouse), trackpad: pointingDevices.contains(.trackpad))
     }
 
     private static let isAppleSilicon: Bool = {
@@ -46,15 +62,12 @@ final class SettingsDevices: NSObject, LAEnvironment.Observer {
     private(set) var panes: [SettingsPane] = []
     var onChange: () -> Void = {}
 
-    // The app delegate owns this callback context for the life of the process. No device is opened.
+    // The app delegate owns this callback context for the life of the process.
     func start() {
         guard manager == nil else { return }
-        let manager = IOHIDManagerCreate(kCFAllocatorDefault, 0)
+        let manager = IOHIDManagerCreate(kCFAllocatorDefault, IOHIDManagerOptions.independentDevices.rawValue)
         self.manager = manager
-        IOHIDManagerSetDeviceMatchingMultiple(manager, [
-            [kIOHIDDeviceUsagePageKey: kHIDPage_GenericDesktop, kIOHIDDeviceUsageKey: kHIDUsage_GD_Mouse],
-            [kIOHIDDeviceUsagePageKey: kHIDPage_Digitizer, kIOHIDDeviceUsageKey: kHIDUsage_Dig_TouchPad],
-        ] as CFArray)
+        IOHIDManagerSetDeviceMatchingMultiple(manager, [PointingDevice.mouseUsage, PointingDevice.trackpadUsage] as CFArray)
         let changed: IOHIDDeviceCallback = { context, _, _, _ in
             guard let context else { return }
             let devices = Unmanaged<SettingsDevices>.fromOpaque(context).takeUnretainedValue()

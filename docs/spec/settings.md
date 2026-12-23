@@ -72,6 +72,15 @@ Network. The Mouse extension was installed even when its URL did nothing
 without a mouse. Neither enumerating search terms nor checking installed
 bundles alone establishes which pages can be opened.
 
+### Detect pointing devices without opening them
+
+To keep [launch permission-free](README.md#platform), mini watches device
+arrivals and removals and reads the usage pairs each device advertises.
+The manager leaves the devices themselves inactive. On macOS 26.6.2,
+even with independent devices, calling `IOHIDDeviceConformsTo` to tell a
+trackpad from a mouse triggered an Input Monitoring request. Reading
+`DeviceUsagePairs` did not.
+
 ### Icons come from this Mac
 
 Most extensions have the pane icon as their file icon. Some pages
