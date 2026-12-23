@@ -5,7 +5,7 @@ import ServiceManagement
 /// See docs/spec/configuration.md#a-login-launch-says-so.
 @MainActor
 enum LoginItem {
-    nonisolated static let agent = "local.mini.login.plist"
+    nonisolated static let agent = "com.kaiole.mini.login.plist"
     private static let approval = "Allow mini in System Settings → General → Login Items & Extensions to launch it at login."
 
     /// Brings macOS in line with launch_at_login; returns what went wrong, for the message line.

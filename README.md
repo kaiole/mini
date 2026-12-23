@@ -4,33 +4,53 @@ mini is a keyboard launcher for macOS 26. Type `sfr` to find Safari,
 `disk space` to open Storage in System Settings, or `caffeine` to keep
 your Mac awake.
 
+![mini showing apps, settings and commands for “screen”](docs/mini.png)
+
 I built mini to stay on the keyboard and keep my preferences in
 dotfiles. Alongside apps and settings, mini offers a few
 [system commands](docs/spec/system.md) and shortcuts to folders you
 choose. It doesn't search your files or the web.
 
-## Build and open
+## Install
 
-You'll need Swift 6.2 or later and the macOS 26 SDK or newer, available
-with Xcode 26 or later. Clone this repository and run these commands
-from its root:
+Both options build and sign mini on your Mac. You'll need Swift 6.2
+or later and the macOS 26 SDK or newer, available with Xcode 26 or later.
+
+### Homebrew
+
+Homebrew builds the latest release from source. Run `mini` to open
+the launcher:
+
+```sh
+brew install kaiole/tap/mini
+mini
+```
+
+To upgrade, quit mini, run `brew upgrade kaiole/tap/mini`, then run
+`mini` again. To uninstall, run `brew uninstall kaiole/tap/mini`.
+Your configuration files stay in place.
+
+### Build and open
+
+Clone this repository and run these commands from its root:
 
 ```sh
 ./build-app
 open build/mini.app
 ```
 
-The app is signed for this Mac only. It opens with an empty search
-field, even if Spotlight already uses mini's default shortcut,
-**Command-Space**.
+## First launch
+
+mini opens with an empty search field, even if Spotlight already
+uses mini's default shortcut, **Command-Space**.
 
 Type `disk space` and press Return when **Storage** is selected.
 System Settings should open to Storage. Use the arrow keys to choose
 another result or Escape to dismiss the launcher.
 
-There's no Dock or menu bar icon. Open `mini.app` again to bring the
-panel back if the shortcut doesn't work. To exit, type `quit mini`
-and press Return.
+There's no Dock or menu bar icon. If the shortcut doesn't work, run
+`mini` or reopen `mini.app` to bring the panel back. To exit, type
+`quit mini` and press Return.
 
 ## Choose a shortcut
 

@@ -119,7 +119,7 @@ outside mini.
 
 A launch at login starts hidden and a direct launch opens the panel, so
 mini must tell the two apart. The login item is a launch agent inside
-mini.app, `Contents/Library/LaunchAgents/local.mini.login.plist`,
+mini.app, `Contents/Library/LaunchAgents/com.kaiole.mini.login.plist`,
 registered with `SMAppService.agent`, and its arguments include
 `--login`. Registering mini.app itself with `SMAppService.mainApp` is
 the simpler call, but whether macOS then says that a launch came from

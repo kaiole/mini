@@ -6,7 +6,7 @@ about: Report something in mini that didn't work as expected.
 ## Environment
 
 - macOS version:
-- mini commit (run `git rev-parse --short HEAD` in the checkout you built):
+- mini version (`brew list --versions mini`) or source commit (`git rev-parse --short HEAD`):
 
 ## Steps to reproduce
 

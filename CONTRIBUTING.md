@@ -23,7 +23,7 @@ before you start implementing it.
 ## Making a change
 
 Fork the repository, clone your fork and create a branch from `main`.
-You'll need the [build tools](README.md#build-and-open), plus Git and
+You'll need the [build tools](README.md#install), plus Git and
 Python 3 for the documentation checks.
 
 Start with the relevant [feature spec](docs/spec/README.md#files),
@@ -57,3 +57,6 @@ Push your branch to your fork and open a pull request against `main`.
 Describe the change, link any related issue and say what you tested.
 For a System Settings destination, include the macOS version and
 [which page actually opened](docs/spec/settings.md#availability).
+
+Maintainers: see [Releasing mini](docs/releasing.md) for the release and
+Homebrew steps.
