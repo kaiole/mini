@@ -208,12 +208,7 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
     /// Keep the selection on the same entry across reloads, even if it moves.
     func refresh() {
         guard panel.isVisible else { return }
-        let selectedID = selectedIndex.map { rows[$0].entry.id }
-        rows = makeRows(search(field.stringValue))
-        table.reloadData()
-        // Scrolling to the selection needs the new viewport if the list shrank.
-        layout()
-        select(rows.firstIndex { $0.entry.id == selectedID } ?? (rows.isEmpty ? nil : 0))
+        reloadResults(selecting: selectedIndex.map { rows[$0].entry.id })
     }
 
     func iconLoaded(_ icon: Icon) {
@@ -235,14 +230,16 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
     private func queryChanged() {
         actionError = nil
         confirming = nil
-        rows = makeRows(search(field.stringValue))
-        table.reloadData()
-        select(rows.isEmpty ? nil : 0)
-        layout()
+        reloadResults(selecting: nil)
     }
 
-    private func makeRows(_ entries: [Entry]) -> [ResultRow] {
-        ResultRow.rows(for: entries, showCategory: theme.results.showCategory)
+    private func reloadResults(selecting id: String?) {
+        rows = ResultRow.rows(for: search(field.stringValue), showCategory: theme.results.showCategory)
+        table.reloadData()
+        // Scrolling to the selection needs the new viewport if the list shrank.
+        layout()
+        let index = id.flatMap { id in rows.firstIndex { $0.entry.id == id } }
+        select(index ?? rows.indices.first)
     }
 
     private var selectedIndex: Int? {
