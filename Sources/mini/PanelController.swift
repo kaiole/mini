@@ -141,11 +141,6 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
         message.font = resultsFont
         message.textColor = NSColor(results.secondaryColor)
         icons.setSize(results.iconSize)
-
-        if panel.isVisible {
-            replaceRows(makeRows(rows.map(\.entry)))
-            layout()
-        }
     }
 
     private static func roundedMask(radius: CGFloat) -> NSImage {
@@ -210,11 +205,15 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
         layout()
     }
 
-    /// Runs the search again after the catalog, the configuration or the theme changed.
+    /// Keep the selection on the same entry across reloads, even if it moves.
     func refresh() {
         guard panel.isVisible else { return }
-        replaceRows(makeRows(search(field.stringValue)))
+        let selectedID = selectedIndex.map { rows[$0].entry.id }
+        rows = makeRows(search(field.stringValue))
+        table.reloadData()
+        // Scrolling to the selection needs the new viewport if the list shrank.
         layout()
+        select(rows.firstIndex { $0.entry.id == selectedID } ?? (rows.isEmpty ? nil : 0))
     }
 
     func iconLoaded(_ icon: Icon) {
@@ -249,14 +248,6 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
     private var selectedIndex: Int? {
         let row = table.selectedRow
         return row >= 0 && row < rows.count ? row : nil
-    }
-
-    /// Shows replacement with the selection still on the entry it was on, wherever that entry is now.
-    private func replaceRows(_ replacement: [ResultRow]) {
-        let selectedID = selectedIndex.map { rows[$0].entry.id }
-        rows = replacement
-        table.reloadData()
-        select(rows.firstIndex { $0.entry.id == selectedID } ?? (rows.isEmpty ? nil : 0))
     }
 
     private func select(_ index: Int?) {
