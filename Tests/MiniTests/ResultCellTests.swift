@@ -5,6 +5,59 @@ import Testing
 
 @MainActor
 @Suite struct ResultCellTests {
+    @Test func keysSharingAShortPathCanUseTheSpaceBesideIt() throws {
+        let prefix = String(repeating: "W", count: 28)
+        let config = try Config.parse("""
+        [folders]
+        "\(prefix) A" = "~/D"
+        "\(prefix) B" = "~/D"
+        """)
+        let catalog = Catalog(applications: [], panes: [], config: config, caffeineOn: false)
+        let folders = catalog.entries.filter { $0.title == "~/D" }
+        let rows = ResultRow.rows(for: folders, showCategory: false)
+        try #require(rows.count == 2)
+        let cell = ResultCell()
+        cell.frame = NSRect(x: 0, y: 0, width: 622, height: 36)
+        for row in rows {
+            cell.configure(row: row, icon: nil, style: RowStyle(), selected: false)
+            cell.layoutSubtreeIfNeeded()
+            let labels = cell.subviews.compactMap { $0 as? NSTextField }
+            let title = try #require(labels.first { $0.stringValue == "~/D" })
+            let key = try #require(labels.first { $0.stringValue == row.detail })
+            #expect(title.frame.maxX < key.frame.minX)
+            #expect(title.alignmentRect(forFrame: title.frame).width >= title.attributedStringValue.size().width)
+            #expect(key.alignmentRect(forFrame: key.frame).width >= key.attributedStringValue.size().width)
+        }
+    }
+
+    @Test func narrowRowsKeepTheDifferenceBetweenFolderKeys() throws {
+        let path = "~/Developer/Projects/mini/Documentation"
+        let prefix = "Quarterly planning docs "
+        let suffix = " for the shared operations handbook"
+        let config = try Config.parse("""
+        [folders]
+        "\(prefix)A\(suffix)" = "\(path)"
+        "\(prefix)B\(suffix)" = "\(path)"
+        """)
+        let catalog = Catalog(applications: [], panes: [], config: config, caffeineOn: false)
+        let folders = catalog.entries.filter { $0.title == path }
+        let rows = ResultRow.rows(for: folders, showCategory: false)
+        try #require(rows.count == 2)
+        let cell = ResultCell()
+        for (row, letter) in zip(rows, ["A", "B"]) {
+            cell.frame = NSRect(x: 0, y: 0, width: 622, height: 36)
+            cell.configure(row: row, icon: nil, style: RowStyle(), selected: false)
+            cell.layoutSubtreeIfNeeded()
+            let labels = cell.subviews.compactMap { $0 as? NSTextField }
+            let key = try #require(labels.first { $0.stringValue != path })
+            #expect(key.stringValue.hasPrefix("…" + letter))
+            #expect(key.lineBreakMode == .byTruncatingTail)
+            cell.setFrameSize(NSSize(width: 1200, height: 36))
+            cell.layoutSubtreeIfNeeded()
+            #expect(key.stringValue == prefix + letter + suffix)
+        }
+    }
+
     @Test func longFolderPathTruncatesInTheMiddleAndLeavesRoomForTheKey() throws {
         let path = "~/Developer/Projects/mini/Documentation"
         let config = try Config.parse("""

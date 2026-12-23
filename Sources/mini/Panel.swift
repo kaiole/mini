@@ -37,18 +37,62 @@ final class FlippedView: NSView {
 struct ResultRow {
     let entry: Entry
     let detail: String?
+    let abbreviatedKey: String?
 
     static func rows(for entries: [Entry], showCategory: Bool) -> [ResultRow] {
         var titles: [String: Int] = [:]
-        for entry in entries { titles[entry.title, default: 0] += 1 }
+        var folderKeys: [String: [Substring]] = [:]
+        for entry in entries {
+            titles[entry.title, default: 0] += 1
+            if case .openFolder(let path) = entry.action, let key = entry.shortcutLabel {
+                folderKeys[path, default: []].append(key[...])
+            }
+        }
+        let abbreviated = abbreviate(folderKeys.values.filter { $0.count > 1 })
         return entries.map { entry in
             let detail: String? = if titles[entry.title, default: 0] > 1 {
                 entry.location ?? entry.shortcutLabel ?? entry.category
             } else {
                 entry.shortcutLabel ?? (showCategory ? entry.category : nil)
             }
-            return ResultRow(entry: entry, detail: detail)
+            let abbreviatedKey: String? = if case .openFolder = entry.action, let detail {
+                abbreviated[detail]
+            } else {
+                nil
+            }
+            return ResultRow(entry: entry, detail: detail, abbreviatedKey: abbreviatedKey)
         }
+    }
+
+    // Keep each branching character: a third key can shorten the prefix shared by the whole group.
+    private static func abbreviate(_ groups: [[Substring]]) -> [String: String] {
+        // Full and abbreviated keys can appear side by side.
+        var omission = "…"
+        for key in groups.joined() {
+            while key.contains(omission) { omission += "…" }
+        }
+        var pending = groups
+        var labels: [String: String] = [:]
+        while let group = pending.popLast() {
+            let shared = group.dropFirst().reduce(String(group[0])) { $0.commonPrefix(with: $1) }.count
+            var branches: [Character: [Substring]] = [:]
+            for key in group {
+                let rest = key.dropFirst(shared)
+                if shared > 0 { labels[key.base, default: ""] += omission }
+                guard let first = rest.first else { continue }
+                labels[key.base, default: ""].append(first)
+                branches[first, default: []].append(rest.dropFirst())
+            }
+            for branch in branches.values {
+                if branch.count == 1 {
+                    let tail = branch[0]
+                    labels[tail.base, default: ""] += tail
+                } else {
+                    pending.append(branch)
+                }
+            }
+        }
+        return labels.filter { $0.value != omission }
     }
 }
 
@@ -95,6 +139,7 @@ final class ResultCell: NSView {
     private let detailLabel = NSTextField(labelWithString: "")
     private var style = RowStyle()
     private var tintsIcon = false
+    private var keyVariants: (full: String, abbreviated: String, width: CGFloat)?
 
     var isSelected = false {
         didSet { applyColors() }
@@ -123,6 +168,11 @@ final class ResultCell: NSView {
         detailLabel.stringValue = row.detail ?? ""
         detailLabel.font = style.detailFont
         detailLabel.isHidden = row.detail == nil
+        if let abbreviated = row.abbreviatedKey, let size = detailLabel.cell?.cellSize {
+            keyVariants = (detailLabel.stringValue, abbreviated, ceil(size.width))
+        } else {
+            keyVariants = nil
+        }
         iconView.image = icon
         iconView.isHidden = !style.showIcons
         isSelected = selected
@@ -145,14 +195,21 @@ final class ResultCell: NSView {
             x += style.iconSize + Self.inset
         }
         let available = max(0, bounds.width - x - Self.inset)
+        let gap: CGFloat = detailLabel.isHidden ? 0 : 12
         var detailWidth: CGFloat = 0
-        if !detailLabel.isHidden, let size = detailLabel.cell?.cellSize {
-            detailWidth = min(ceil(size.width), available * 0.45)
+        if !detailLabel.isHidden, let cell = detailLabel.cell {
+            let titleWidth = ceil(titleLabel.cell?.cellSize.width ?? available)
+            let limit = max(available * 0.45, available - titleWidth - gap)
+            if let key = keyVariants {
+                let text = key.width > limit ? key.abbreviated : key.full
+                if detailLabel.stringValue != text { detailLabel.stringValue = text }
+            }
+            let size = cell.cellSize
+            detailWidth = min(ceil(size.width), limit)
             detailLabel.frame = NSRect(x: bounds.width - Self.inset - detailWidth, y: (height - size.height) / 2,
                                        width: detailWidth, height: size.height)
         }
         let titleHeight = titleLabel.intrinsicContentSize.height
-        let gap: CGFloat = detailWidth > 0 ? 12 : 0
         titleLabel.frame = NSRect(x: x, y: (height - titleHeight) / 2, width: max(0, available - detailWidth - gap),
                                   height: titleHeight)
     }

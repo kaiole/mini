@@ -60,8 +60,10 @@ Show at most one secondary label on the right, in this order:
 3. If `show_category` is on, show the type, such as Application or
    System Settings. Otherwise leave the space to the title.
 
-Hiding icons reclaims their space. Selection styling follows the
-highlighted row.
+Let the secondary label use spare title space. If folder keys for the
+same path don't fit, shorten their shared prefix first so the differing
+text stays visible. Hiding icons reclaims their space. Selection styling
+follows the highlighted row.
 
 ## Values
 
