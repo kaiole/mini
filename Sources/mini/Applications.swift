@@ -55,7 +55,8 @@ final class Applications {
         }
     }
 
-    nonisolated static func enumerate(excluding own: (path: String, id: String?)) -> [AppRecord] {
+    nonisolated static func enumerate(excluding own: (path: String, id: String?),
+                                      roots: [String] = roots, named: [String] = named) -> [AppRecord] {
         let fm = FileManager.default
         var seen = Set<String>()
         var result: [AppRecord] = []
@@ -73,8 +74,8 @@ final class Applications {
 
         func walk(_ directory: URL) {
             let keys: Set<URLResourceKey> = [.isDirectoryKey, .isSymbolicLinkKey, .isPackageKey]
-            guard let items = try? fm.contentsOfDirectory(at: directory, includingPropertiesForKeys: Array(keys),
-                                                          options: [.skipsHiddenFiles]) else { return }
+            // macOS marks the /Applications/Safari.app symlink hidden, not the app it points to.
+            guard let items = try? fm.contentsOfDirectory(at: directory, includingPropertiesForKeys: Array(keys)) else { return }
             for item in items {
                 if item.pathExtension.lowercased() == "app" {
                     add(item)

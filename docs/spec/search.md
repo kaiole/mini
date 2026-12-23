@@ -55,7 +55,8 @@ query and catalog must not reshuffle while the user is choosing.
 
 Include the applications in the system, shared, and current user's
 Applications folders and in every folder beneath them, without looking
-inside an application. Also include Finder and the applications in
+inside an application. Include hidden apps and hidden symbolic links
+to apps. Also include Finder and the applications in
 `/System/Library/CoreServices/Applications`. Exclude mini itself and
 missing applications. There is no list of applications to hide. Reflect
 installs, removals and renames without requiring a restart.
