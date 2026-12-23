@@ -11,12 +11,13 @@ the user's Mac. Don't upload the locally signed app as a release asset.
 2. From a clean checkout of that commit, run `./check` and `./build-app`.
    Quit any running copy, then `open build/mini.app`. Check that the
    shortcut, settings search, login item and `quit mini` work.
-3. Tag that commit and generate the formula. For example:
+3. Tag that commit and generate the formula:
 
 ```sh
-git tag -a v0.1.0 -m 'mini 0.1.0'
+version=$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist)
+git tag -a "v$version" -m "mini $version"
 ./packaging/formula > build/mini.rb
-git push origin v0.1.0
+git push origin "v$version"
 ```
 
 Wait for Check on the tag. Publish the release on
