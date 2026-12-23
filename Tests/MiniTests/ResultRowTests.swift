@@ -39,6 +39,7 @@ import Testing
         let rows = results("wor", in: catalog, showCategory: true)
         #expect(rows.map(\.entry.title) == ["~/Zebra", "~/Zebra", "~/Atlas"])
         #expect(rows.map(\.detail) == ["Work", "Workshop", "World"])
+        #expect(rows.map(\.entry.id) == ["folder:work", "folder:workshop", "folder:world"])
         #expect(rows.first?.entry.action == .openFolder("~/Zebra"))
         #expect(results("zebra", in: catalog).isEmpty)
     }
