@@ -127,8 +127,7 @@ final class ResultCell: NSView {
         }
         let available = max(0, bounds.width - x - Self.inset)
         var detailWidth: CGFloat = 0
-        if !detailLabel.isHidden {
-            let size = detailLabel.intrinsicContentSize
+        if !detailLabel.isHidden, let size = detailLabel.cell?.cellSize {
             detailWidth = min(ceil(size.width), available * 0.45)
             detailLabel.frame = NSRect(x: bounds.width - Self.inset - detailWidth, y: (height - size.height) / 2,
                                        width: detailWidth, height: size.height)
