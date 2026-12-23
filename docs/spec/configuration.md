@@ -21,17 +21,14 @@ launch_at_login = false
 max_results = 6
 ```
 
-- The shortcut is one key with one or more of `cmd`, `opt`, `ctrl`, or
-  `shift`. Never change Spotlight's or another app's bindings. The
-  default is the shortcut Spotlight ships with, so the user turns
-  Spotlight's off in System Settings. When Spotlight still holds the
-  shortcut, or macOS refuses it, keep the previous working shortcut.
-  At launch there is none: open the panel with instructions to turn
-  Spotlight's off or change mini's.
-- Launch at login starts mini hidden, unless the launch has those
-  instructions or a [diagnostic](#editing-and-recovery) to show.
-  Respect macOS approval and report if the requested login behavior
-  cannot be enabled.
+- `hotkey` combines one key with one or more of `cmd`, `opt`, `ctrl` and
+  `shift`. Never change another app's bindings. If Spotlight uses the
+  shortcut or macOS refuses it, keep the previous working shortcut and
+  show instructions. At launch there's no previous shortcut, so open
+  the panel with instructions.
+- `launch_at_login` starts mini hidden unless it needs to show shortcut
+  instructions or a [configuration error](#editing-and-recovery).
+  Respect macOS approval and report problems with Login Items.
 - `max_results` is the positive number of rows visible before scrolling,
   not a cap on [matches](search.md#matching).
 
@@ -65,72 +62,45 @@ omit the [folders table](shortcuts.md#folders).
 
 ## Editing and recovery
 
-Apply saves without restarting mini, including when an editor replaces
-a file or the file is a symlink into a dotfiles repository. Update a
-visible panel in place without clearing its query. Do not activate any
-result as a side effect of a reload.
+Apply saves without restarting, including file replacements and edits
+through symlinks. Preserve the query and, if still available, the
+selected result. Never activate a result on reload.
 
-Validate each file as a whole. Missing keys use defaults, not stale
-values. Removing a file restores its defaults. Syntax errors, unknown
-keys outside user-defined tables, wrong types and invalid values reject
-the affected file. Keep the configuration last accepted from it since
-mini started. A file rejected at launch gives its defaults, and mini
-opens the panel at once to show the diagnostic. Login Items are the
-exception: they stay as macOS has them until mini accepts a
-`config.toml` or finds none. A broken theme cannot prevent a valid
-shortcut change.
+Validate each file independently as a whole. Missing keys and deleted
+files revert to defaults. Reject unreadable files, syntax errors,
+unknown settings, wrong types and invalid values.
 
-Show a concise diagnostic in the panel's
-[message line](appearance.md#layout) on the current or next invocation,
-naming the file and offending key or line where possible. Clear it on a
-successful reload. A bad edit must never leave the launcher inaccessible.
+- On reload, keep the last valid settings for the rejected file.
+- At launch, use defaults for that file and open the panel to show the
+  error. If `config.toml` is invalid, leave Login Items unchanged until
+  the file is valid or removed.
+
+Show the error in the [message line](appearance.md#layout) now or when
+the panel next opens. Name the file and, where possible, the key or
+line. Clear the error after a successful reload. A bad edit must never
+leave the launcher inaccessible.
 
 ## Engineering decisions
 
 ### What mini can know about its shortcut
 
-macOS does not tell an app that its shortcut is already taken.
-On macOS 26.6.2, registering `cmd+space` reported success while
-another launcher was running with the same shortcut; macOS refused
-only a second registration by the same process.
-So "another app owns it" is not a state mini can act on, and no rule
-depends on it.
-
-Spotlight is the exception. Whether its shortcut is on, and on which
-keys, is in the user's preferences: entry 64 of `AppleSymbolicHotKeys`
-in `com.apple.symbolichotkeys`, read on macOS 26.6.2. Apple does not
-document the entry. mini reads it and never writes it.
+Successful registration doesn't rule out a conflict. On macOS 26.6.2,
+`cmd+space` registered even while another launcher used it. For Spotlight,
+mini reads but never writes the undocumented entry 64 of
+`AppleSymbolicHotKeys` in `com.apple.symbolichotkeys`. If the entry is
+missing, mini assumes Spotlight uses its default shortcut.
 
 ### No copy of the last good configuration
 
-A file rejected at launch falls back to defaults, not to what mini
-accepted in an earlier run. Keeping that would need a copy outside the
-user's files, and mini would then follow settings that are in no file
-the user can read or keep in a dotfiles repository. Opening the panel
-with the diagnostic is what keeps a bad edit from locking the user out.
-
-`launch_at_login` is not applied from those defaults. Its default
-would take mini out of Login Items, a change to the Mac that outlasts
-the bad edit: correcting the file puts mini back only while mini is
-running to read it. What must hold: a rejected file changes nothing
-outside mini.
+Persisting a fallback across launches would let settings absent from
+the user's files control mini. Use defaults instead, except for
+`launch_at_login`: applying its default could remove mini from Login
+Items and prevent it from starting to read a corrected file.
 
 ### A login launch says so
 
-A launch at login starts hidden and a direct launch opens the panel, so
-mini must tell the two apart. The login item is a launch agent inside
-mini.app, `Contents/Library/LaunchAgents/com.kaiole.mini.login.plist`,
-registered with `SMAppService.agent`, and its arguments include
-`--login`. Registering mini.app itself with `SMAppService.mainApp` is
-the simpler call, but whether macOS then says that a launch came from
-login is not known; it was not tested.
-
-Registering the agent also starts it at once: `RunAtLoad` is what
-starts it at login, and SMAppService's header says a registered agent
-"is immediately bootstrapped and may begin running". This was read, not
-observed. That second mini is a login launch, so it
-[exits without asking for the panel](launcher.md#one-mini-at-a-time),
-and turning the setting on does not open the panel over the editor.
-
-What must hold: a launch from the login item can be told from every
-other launch without asking macOS anything at startup.
+The bundled launch agent `com.kaiole.mini.login.plist` passes `--login`
+so mini can distinguish a login launch from a direct launch without
+querying macOS at startup. Registering the agent with `SMAppService`
+may start it immediately. The [second instance](launcher.md#one-mini-at-a-time)
+must exit without opening the panel over the user's editor.

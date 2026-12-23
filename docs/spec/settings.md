@@ -66,32 +66,25 @@ General belongs to System Settings itself. Check the installed bundle
 identifier and keep the query in the identity used for learning: Full
 Disk Access and Privacy & Security share a bundle but not a destination.
 
-These routes are undocumented. On macOS 26.6.2 the Network extension
-lists a Firewall search term, but its URL with that query opened only
-Network. The Mouse extension was installed even when its URL did nothing
-without a mouse. Neither enumerating search terms nor checking installed
-bundles alone establishes which pages can be opened.
+These routes are undocumented. An installed extension or search term
+doesn't prove a page opens. On macOS 26.6.2, the Firewall route opened
+only Network and the Mouse route did nothing without a mouse.
 
 ### Detect pointing devices without opening them
 
-To keep [launch permission-free](README.md#platform), mini watches device
-arrivals and removals and reads the usage pairs each device advertises.
-The manager leaves the devices themselves inactive. On macOS 26.6.2,
-even with independent devices, calling `IOHIDDeviceConformsTo` to tell a
-trackpad from a mouse triggered an Input Monitoring request. Reading
-`DeviceUsagePairs` did not.
+Check the advertised `DeviceUsagePairs` when devices appear or disappear.
+Leave the devices inactive. On macOS 26.6.2, `IOHIDDeviceConformsTo`
+triggered an Input Monitoring prompt, violating the
+[launch permission rule](README.md#platform). Reading usage pairs did not.
 
 ### Icons come from this Mac
 
-Most extensions have the pane icon as their file icon. Some pages
-instead have a graphic type identifier, including the two different
-power icons. On macOS 26.6.2 the power extension's file icon was a generic
-plug-in, and Privacy & Security specified the App Store app's icon for
-App Management. Resolve these icons through macOS, not by copying artwork
-into mini, and keep icon lookup [off the typing path](launcher.md#nothing-unbounded-between-a-key-and-the-screen).
+Resolve artwork through macOS [off the typing path](launcher.md#nothing-unbounded-between-a-key-and-the-screen).
+A pane's file icon isn't always its settings icon. For example, use
+the appropriate graphic type identifier for Battery or Energy Saver,
+and the App Store icon for App Management.
 
-`NSWorkspace` returns a drawable placeholder when an icon lookup fails.
-Compare the rendered pixels with this Mac's generic icons before accepting
-an image, or a placeholder can prevent the fallback to the pane or app.
-The route alone does not identify the parent pane: Storage has its own
+`NSWorkspace` can return a drawable placeholder on failure. Compare
+rendered pixels with the Mac's generic icons before accepting a result.
+Track parent panes explicitly for fallback: Storage has its own
 extension but belongs to General.

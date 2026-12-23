@@ -2,13 +2,13 @@
 
 ## Opening and closing
 
-While mini is running, its global shortcut toggles a single panel on the
-active desktop. Open it horizontally centered in the upper third of the
-display containing the pointer. Focus the input immediately, including
-when another app is in full screen. Opening mini directly while it is
-already running shows the same panel, even without a working shortcut.
-Starting mini directly opens the panel too; only a
-[launch at login](configuration.md#general) starts hidden.
+The global shortcut toggles one panel on the active desktop. Center it
+horizontally in the upper third of the display containing the pointer.
+Focus the input immediately, even over a full-screen app.
+
+Opening mini directly shows the panel, even if mini is already running
+or the shortcut doesn't work. A [login launch](configuration.md#general)
+normally starts hidden.
 
 Start with an empty field. No recent items, suggestions, onboarding,
 toolbar, or footer. The panel grows downwards to fit the results without
@@ -18,8 +18,7 @@ Escape, pressing the shortcut again, or switching away dismisses the
 panel and clears the query. On keyboard dismissal, return focus to the
 previous app. On click away, respect the user's new focus.
 
-There is no Dock or menu bar icon. For the shortcut and startup behavior
-see [Configuration](configuration.md#general).
+There is no Dock or menu bar icon.
 
 ## Choosing a result
 
@@ -35,16 +34,16 @@ see [Configuration](configuration.md#general).
 - On success, dismiss the panel and let the destination take focus.
   A command that opens nothing returns focus to the previous app.
   If mini cannot start the action, keep the query and show a short
-  explanation in the panel's [message line](appearance.md#layout). Never try the next result automatically.
+  explanation in the panel's [message line](appearance.md#layout).
+  Never try the next result automatically.
 
 ## Responsiveness
 
-- The panel is visible and accepts typing within 50 ms of the shortcut.
-  The bound is for the slowest opening, not the average.
-- A key pressed after the shortcut is never lost, including one pressed
-  before the panel is visible.
-- Results update in the same frame as the character that changed the
-  query.
+- The targets are a visible panel ready for input within 50 ms of every
+  shortcut press and results in the same frame as the edit. These are
+  performance goals, not guarantees.
+- Before the panel takes focus, [early keystrokes can reach the
+  previous app](#the-panel-never-activates-mini).
 - While the panel is hidden, mini does no periodic work.
 
 ## Managing mini
@@ -61,52 +60,30 @@ These commands are always available. See
 
 ### Nothing unbounded between a key and the screen
 
-The bounds in [Responsiveness](#responsiveness) are worst cases, so the
-work between the shortcut or a keystroke and the next frame needs a
-bound of its own. Reading a disk and waiting on another process have
-none. So the panel is built once at startup and then only shown and
-hidden, the catalog and the learned order are held in memory, and an
-icon that is not loaded yet never holds up its row. A design that reads
-or asks on that path can meet the bounds on average and still break
-them.
-
-This is inferred from the bounds, not measured.
+Disk reads and calls to other processes can stall indefinitely. To meet
+the [response targets](#responsiveness), reuse the panel, keep the
+catalog and learned rankings in memory, and show rows without waiting
+for icons.
 
 ### The panel never activates mini
 
-The panel is an `NSPanel` with the `nonactivatingPanel` style: it takes
-the keys while the app the user was in stays active. That is what keeps
-focus over a full-screen app, and what lets a keyboard dismissal leave
-focus where it was and a click away keep the user's new focus, with no
-record of the previous app. Activating mini to show the panel would make
-each of those mini's job, and the previous app's windows would lose
-their active state while the panel is up.
+A nonactivating `NSPanel` accepts keys over full-screen apps without
+deactivating the current app. This preserves focus on keyboard dismissal
+and respects a click elsewhere. When a direct launch activates mini,
+hiding it on keyboard dismissal or after a command that opens nothing
+lets macOS restore the previous app.
 
-When mini is started directly, macOS activates it anyway. A keyboard
-dismissal, or a command that opens nothing, then hides mini, and macOS
-returns focus to the app before it.
-
-A key pressed after the shortcut but before the panel takes the keys
-goes to the app that had them. Holding it back would need an event tap,
-which needs a permission the [platform rules](README.md#platform) do not
-let mini ask for at launch. The gap is one pass of the main thread, and
-it is not measured.
+Intercepting keys before the panel takes focus would require an event
+tap and a permission mini [doesn't request at launch](README.md#platform).
 
 ### One mini at a time
 
-mini claims a name from macOS when it starts, as a local
-`CFMessagePort`. A second mini is refused the name, asks the first
-through that port to show its panel, and exits. macOS gives the name to
-one process at a time and takes it back when that process exits, so of
-two minis that start together exactly one goes on running.
+Checking the running app list risks two simultaneous launches each
+seeing the other and both exiting. Instead, mini claims a named local
+`CFMessagePort`. A second instance asks the owner to show its panel
+and exits. A second instance [started at login](configuration.md#a-login-launch-says-so)
+exits without requesting the panel.
 
-Looking for another mini among the running applications is the simpler
-check, and it fails for that pair: each sees the other and both exit.
-No such start was seen. A login where macOS reopens mini from the last
-session while the
-[login item](configuration.md#a-login-launch-says-so) starts it is
-where one could happen. A login launch that finds mini running exits
-without asking for the panel.
-
-That a second process is refused a name already held was seen on macOS
-26.6.2. Apple documents only that creating the port can fail.
+On macOS 26.6.2 a second process couldn't claim an existing name.
+Apple doesn't document the reason port creation fails. If no owner
+answers to the name, mini continues without a port.

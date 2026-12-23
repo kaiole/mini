@@ -11,10 +11,13 @@
 | `shutdown` | Shut down the Mac. |
 | `logout` | Log out of the current account. |
 
-For restart, shutdown and logout, require explicit confirmation naming
-the action. Use the macOS confirmation if available; do not ask twice.
-Selecting a result and holding Return must not confirm it. Escape cancels.
-Respect application save prompts and cancellation. Never force termination.
+For restart, shutdown and logout, require one explicit confirmation
+naming the action. Use the system prompt only if it requires an answer.
+In mini, press and release Return again to confirm. Holding Return
+must not confirm. Escape cancels; other keys cancel and pass through
+to the field.
+
+Respect save prompts and cancellation. Never force termination.
 mini [learns nothing](search.md#order) from these three commands.
 
 Sleep, display sleep and lock act immediately. `lock` is offered only
@@ -30,32 +33,15 @@ Trash, delete items or search its contents.
 
 ### mini asks, macOS acts
 
-The confirmation macOS shows for restart, shutdown and logout goes
-ahead on its own: loginwindow's text on macOS 26.6.2 reads "If you do
-nothing, the computer will restart automatically in %@", and the same
-for shutting down and logging out. An action taken when nobody answers
-is not explicit confirmation, so that dialog is not one mini can use,
-and mini asks itself, in the panel's message line.
+The macOS confirmation can proceed on a timeout. To require a deliberate
+choice, mini asks for confirmation itself. Waiting for Return to be
+released keeps the key event from reaching the next window.
 
-Return confirms when it is released after a press that began once the
-question was shown. The Return that chose the result, and its repeats,
-never confirm, and no key of the confirmation is left to reach a window
-that opens next. Escape, or any other key, cancels.
+After confirmation, mini sends loginwindow `kAERestart`, `kAEShutDown`
+or `kAEReallyLogOut`. Apple describes these requests as skipping the
+system countdown while letting apps handle unsaved work. macOS can
+prompt for Automation access to loginwindow. A refusal is an
+[action error](launcher.md#choosing-a-result).
 
-mini then sends loginwindow the request that skips its dialog and asks
-each app to quit (`kAERestart`, `kAEShutDown`, `kAEReallyLogOut`), so
-save prompts and cancelling stay with the apps and nothing is forced.
-That these requests ask the apps rather than force them is Apple's
-description of them; it was not tested.
-
-Sending them needs the user's Automation consent for loginwindow: on
-macOS 26.6.2, `AEDeterminePermissionToAutomateTarget` answers
-`errAEEventWouldRequireUserConsent` for all three to a process not yet
-allowed. So the first request mini sends shows macOS's consent prompt,
-and a refusal reaches the panel as an action error.
-
-mini learns nothing from these commands, because it is not told whether
-an app cancelled the request.
-
-What must hold: the action follows only a deliberate Return given after
-the question, and nothing is learned from an outcome mini cannot see.
+mini can't tell if an app cancelled the request, so the selection
+doesn't affect ranking.
