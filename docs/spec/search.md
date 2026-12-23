@@ -33,7 +33,7 @@ Within a match group, order by:
 
 1. The last successful selection for the same normalized query.
 2. How often the destination has been selected successfully, most first.
-3. Display name.
+3. Display name, or the configured key for a [folder](shortcuts.md#folders).
 4. A stable destination identifier.
 
 The first two are learned, and apply only while

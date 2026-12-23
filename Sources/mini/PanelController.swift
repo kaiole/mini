@@ -8,11 +8,6 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
     /// is with what the user clicked or the action opened.
     enum Dismissal { case keyboard, clickAway, activation, command }
 
-    private struct Row {
-        let entry: Entry
-        let detail: String?
-    }
-
     var search: (String) -> [Entry] = { _ in [] }
     var activate: (Entry, String) -> Void = { _, _ in }
     var standingMessage: () -> String? = { nil }
@@ -37,7 +32,7 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
     private var inputFont = NSFont.systemFont(ofSize: 24)
     private var inputHeight: CGFloat = 56
     private var rowPitch: CGFloat = 48
-    private var rows: [Row] = []
+    private var rows: [ResultRow] = []
     private var actionError: String?
     private var confirming: (entry: Entry, command: PowerCommand, gate: ReturnConfirmation)?
     private var screen: NSScreen?
@@ -247,19 +242,8 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
         layout()
     }
 
-    private func makeRows(_ entries: [Entry]) -> [Row] {
-        var titles: [String: Int] = [:]
-        for entry in entries { titles[entry.title, default: 0] += 1 }
-        return entries.map { entry in
-            let detail: String? = if entry.alwaysShowsLocation {
-                entry.location
-            } else if titles[entry.title, default: 0] > 1 {
-                entry.location ?? entry.category
-            } else {
-                theme.results.showCategory ? entry.category : nil
-            }
-            return Row(entry: entry, detail: detail)
-        }
+    private func makeRows(_ entries: [Entry]) -> [ResultRow] {
+        ResultRow.rows(for: entries, showCategory: theme.results.showCategory)
     }
 
     private var selectedIndex: Int? {
@@ -268,7 +252,7 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
     }
 
     /// Shows replacement with the selection still on the entry it was on, wherever that entry is now.
-    private func replaceRows(_ replacement: [Row]) {
+    private func replaceRows(_ replacement: [ResultRow]) {
         let selectedID = selectedIndex.map { rows[$0].entry.id }
         rows = replacement
         table.reloadData()
@@ -408,8 +392,7 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
             icon = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
                 .withSymbolConfiguration(.init(pointSize: style.iconSize * 0.7, weight: .regular))
         }
-        cell.configure(title: entry.title, detail: rows[row].detail, icon: icon, tintsIcon: entry.icon.isSymbol,
-                       style: style, selected: tableView.isRowSelected(row))
+        cell.configure(row: rows[row], icon: icon, style: style, selected: tableView.isRowSelected(row))
         return cell
     }
 
@@ -472,11 +455,5 @@ private extension NSEvent {
     /// The modifiers held with the key, without the ones a key brings itself.
     var chordModifiers: ModifierFlags {
         modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting([.capsLock, .function, .numericPad])
-    }
-}
-
-private extension Icon {
-    var isSymbol: Bool {
-        if case .symbol = self { true } else { false }
     }
 }

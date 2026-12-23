@@ -16,7 +16,10 @@ obs = "Obsidian"
 ```
 
 An alias names an [application](search.md#applications) by its full
-display name. Show the app's name in results, not a second launcher item.
+display name. Show one result under the app's name, with its aliases
+as [secondary text](appearance.md#input-and-results) even when the query
+matches the name. Separate multiple aliases with commas in config order.
+
 If the app is absent, ambiguous, or application search is disabled, the
 alias cannot launch it. Never guess between two installations. An
 alias whose app is absent or ambiguous gives one row, only for a query
@@ -32,8 +35,9 @@ projects = "~/Developer"
 ```
 
 Only a listed key makes a personal folder searchable. Match the key,
-not the path. Show the path alongside the key and open that directory
-in Finder on Return. Accept absolute paths and paths starting with
+not the path. Use the configured path as the title, truncating it in the
+middle if needed. Show the key as [secondary text](appearance.md#input-and-results).
+Return opens that directory in Finder. Accept absolute paths and paths starting with
 `~/`. No globbing, environment substitution, or command execution.
 
 Listing `vault` does not make its children, parents, or siblings searchable.

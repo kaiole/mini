@@ -52,12 +52,16 @@ text_color = "#FFFFFF"
 corner_radius = 8
 ```
 
-Hiding icons or categories reclaims their space. Categories are optional
-type labels such as Application or System Settings. Turning them off
-must not hide information needed to distinguish targets or understand
-what an action will do: when two results for a query share a title, both
-show their category or location whatever `show_category` says.
-Selection styling follows the highlighted row.
+Show at most one secondary label on the right, in this order:
+
+1. When results share a title, distinguish them by location or category,
+   or by key for folders with the same path.
+2. Show the [app aliases or folder key](shortcuts.md#explicit-shortcuts).
+3. If `show_category` is on, show the type, such as Application or
+   System Settings. Otherwise leave the space to the title.
+
+Hiding icons reclaims their space. Selection styling follows the
+highlighted row.
 
 ## Values
 

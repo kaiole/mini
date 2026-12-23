@@ -34,6 +34,24 @@ final class FlippedView: NSView {
     override var isFlipped: Bool { true }
 }
 
+struct ResultRow {
+    let entry: Entry
+    let detail: String?
+
+    static func rows(for entries: [Entry], showCategory: Bool) -> [ResultRow] {
+        var titles: [String: Int] = [:]
+        for entry in entries { titles[entry.title, default: 0] += 1 }
+        return entries.map { entry in
+            let detail: String? = if titles[entry.title, default: 0] > 1 {
+                entry.location ?? entry.shortcutLabel ?? entry.category
+            } else {
+                entry.shortcutLabel ?? (showCategory ? entry.category : nil)
+            }
+            return ResultRow(entry: entry, detail: detail)
+        }
+    }
+}
+
 struct RowStyle {
     var titleFont = NSFont.systemFont(ofSize: 16)
     var detailFont = NSFont.systemFont(ofSize: 13)
@@ -86,24 +104,25 @@ final class ResultCell: NSView {
         super.init(frame: .zero)
         identifier = Self.identifier
         for label in [titleLabel, detailLabel] {
-            label.lineBreakMode = .byTruncatingTail
             label.maximumNumberOfLines = 1
             addSubview(label)
         }
+        detailLabel.lineBreakMode = .byTruncatingTail
         iconView.imageScaling = .scaleProportionallyUpOrDown
         addSubview(iconView)
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
 
-    func configure(title: String, detail: String?, icon: NSImage?, tintsIcon: Bool, style: RowStyle, selected: Bool) {
+    func configure(row: ResultRow, icon: NSImage?, style: RowStyle, selected: Bool) {
         self.style = style
-        self.tintsIcon = tintsIcon
-        titleLabel.stringValue = title
+        tintsIcon = if case .symbol = row.entry.icon { true } else { false }
+        titleLabel.lineBreakMode = if case .openFolder = row.entry.action { .byTruncatingMiddle } else { .byTruncatingTail }
+        titleLabel.stringValue = row.entry.title
         titleLabel.font = style.titleFont
-        detailLabel.stringValue = detail ?? ""
+        detailLabel.stringValue = row.detail ?? ""
         detailLabel.font = style.detailFont
-        detailLabel.isHidden = detail == nil
+        detailLabel.isHidden = row.detail == nil
         iconView.image = icon
         iconView.isHidden = !style.showIcons
         isSelected = selected
