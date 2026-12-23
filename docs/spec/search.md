@@ -30,7 +30,8 @@ Rank each result by its strongest match, best first:
 9. Other fuzzy matches.
 
 Show each destination only once, even when both its name and alias match.
-Within a match group, order by:
+Each [folder key](shortcuts.md#folders) is a distinct result, even when
+several keys open the same path. Within a match group, order by:
 
 1. The last successful selection for the same normalized query.
 2. How often the destination has been selected successfully, most first.
