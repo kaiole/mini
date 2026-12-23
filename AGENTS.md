@@ -1,7 +1,7 @@
 # Working on mini
 
-mini is a keyboard launcher for macOS. Its behavior and appearance are
-configured in files, without a preferences window.
+mini is an app launcher for macOS. See [project scope](CONTRIBUTING.md#scope)
+before proposing a feature.
 
 ## Commands
 
@@ -10,25 +10,16 @@ configured in files, without a preferences window.
 - **The app:** `./build-app` builds `build/mini.app`, signed for this Mac
   only.
 
-## Directory structure
-
-- What mini does, one file per feature: `docs/spec/`
-- Why it is built as it is, by topic: `docs/design/`
-
 ## Specs and decisions
 
-- Before implementing or reviewing a change, read the feature's file in
-  [docs/spec](docs/spec/README.md), its "Engineering decisions" section,
-  and the topics in [docs/design](docs/design/README.md) the change
-  touches.
-- A decision records a constraint. Keep to the constraint. The design
-  that meets it today can be replaced by another that meets it.
-- When a change makes a spec, a decision, or a comment untrue, correct
-  it in the same change.
-- Write down a new decision when it is consequential and the code cannot
-  show its reason.
-  [The spec's conventions](docs/spec/README.md#engineering-decisions)
-  say where and how.
+- Before implementing or reviewing a change, read the relevant
+  [feature specs](docs/spec/README.md#files), their engineering decisions
+  and any related [design notes](docs/design/README.md).
+- Preserve the constraints behind decisions, not necessarily the current
+  implementation. Update affected specs, decisions and comments in the
+  same change.
+- Follow the [spec conventions](docs/spec/README.md#engineering-decisions)
+  when recording new decisions.
 
 ## Comments
 

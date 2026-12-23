@@ -27,17 +27,17 @@ struct Entry: Sendable {
     let title: String
     let category: String
     let location: String?
-    let alwaysShowsLocation: Bool
+    let shortcutLabel: String?
     let icon: Icon
     let action: Action
 
-    init(id: String, title: String, category: String, location: String? = nil, alwaysShowsLocation: Bool = false,
+    init(id: String, title: String, category: String, location: String? = nil, shortcutLabel: String? = nil,
          icon: Icon, action: Action) {
         self.id = id
         self.title = title
         self.category = category
         self.location = location
-        self.alwaysShowsLocation = alwaysShowsLocation
+        self.shortcutLabel = shortcutLabel
         self.icon = icon
         self.action = action
     }
@@ -88,10 +88,9 @@ struct Catalog {
         add(Entry(id: "command:quit", title: "Quit mini", category: "mini", icon: .symbol("xmark.circle"), action: .quit),
             names: ["Quit mini"])
         for folder in config.folders {
-            add(Entry(id: "folder:" + folder.normalizedKey, title: folder.key, category: "Folder", location: folder.target,
-                      alwaysShowsLocation: true, icon: .file(Paths.expanded(folder.target)),
-                      action: .openFolder(folder.target)),
-                names: [folder.key], shortcuts: [folder.normalizedKey])
+            add(Entry(id: "folder:" + folder.normalizedKey, title: folder.target, category: "Folder",
+                      shortcutLabel: folder.key, icon: .file(Paths.expanded(folder.target)), action: .openFolder(folder.target)),
+                names: [folder.key], shortcuts: [folder.key], sortTitle: folder.key)
         }
     }
 
@@ -103,7 +102,7 @@ struct Catalog {
             let target = alias.target.trimmingCharacters(in: .whitespaces)
             let matches = byName[target.lowercased()] ?? []
             if matches.count == 1 {
-                aliasKeys[matches[0].path, default: []].append(alias.normalizedKey)
+                aliasKeys[matches[0].path, default: []].append(alias.key)
                 continue
             }
             let title = matches.isEmpty
@@ -115,9 +114,10 @@ struct Catalog {
         }
         for app in applications {
             let folder = URL(fileURLWithPath: app.path).deletingLastPathComponent().path
+            let keys = aliasKeys[app.path]
             add(Entry(id: "app:" + app.path, title: app.name, category: "Application", location: Paths.abbreviated(folder),
-                      icon: .file(app.path), action: .openApplication(app.path)),
-                names: [app.name], shortcuts: aliasKeys[app.path] ?? [])
+                      shortcutLabel: keys?.joined(separator: ", "), icon: .file(app.path), action: .openApplication(app.path)),
+                names: [app.name], shortcuts: keys ?? [])
         }
     }
 
@@ -126,9 +126,9 @@ struct Catalog {
     }
 
     private mutating func add(_ entry: Entry, names: [String], shortcuts: [String] = [],
-                              synonyms: [String] = [], exactShortcutOnly: Bool = false) {
+                              synonyms: [String] = [], exactShortcutOnly: Bool = false, sortTitle: String? = nil) {
         entries.append(entry)
-        items.append(SearchItem(id: entry.id, title: entry.title, names: names, shortcuts: shortcuts,
-                                synonyms: synonyms, exactShortcutOnly: exactShortcutOnly))
+        items.append(SearchItem(id: entry.id, title: sortTitle ?? entry.title, names: names,
+                                shortcuts: shortcuts, synonyms: synonyms, exactShortcutOnly: exactShortcutOnly))
     }
 }

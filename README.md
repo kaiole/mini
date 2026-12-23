@@ -1,25 +1,19 @@
 # mini
 
-mini is a keyboard launcher for macOS 26. Type `sfr` to find Safari,
-`disk space` to open Storage in System Settings, or `caffeine` to keep
-your Mac awake.
+A small, fast app launcher for macOS.
 
-![mini showing apps, settings and commands for “screen”](docs/mini.png)
-
-I built mini to stay on the keyboard and keep my preferences in
-dotfiles. Alongside apps and settings, mini offers a few
-[system commands](docs/spec/system.md) and shortcuts to folders you
-choose. It doesn't search your files or the web.
+![mini showing results for “screen”](docs/mini.png)
 
 ## Install
 
-Both options build and sign mini on your Mac. You'll need Swift 6.2
-or later and the macOS 26 SDK or newer, available with Xcode 26 or later.
+Requires macOS 26, Swift 6.2 or later and the macOS 26 SDK or newer
+(included with Xcode 26 or later). Both methods build and sign mini
+on your Mac.
 
 ### Homebrew
 
-Homebrew builds the latest release from source. Run `mini` to open
-the launcher:
+Homebrew installs a tagged [release](https://github.com/kaiole/mini/releases),
+which may not include the latest changes on `main`.
 
 ```sh
 brew install kaiole/tap/mini
@@ -27,12 +21,16 @@ mini
 ```
 
 To upgrade, quit mini, run `brew upgrade kaiole/tap/mini`, then run
-`mini` again. To uninstall, run `brew uninstall kaiole/tap/mini`.
-Your configuration files stay in place.
+`mini` again. To uninstall, quit mini and run `brew uninstall kaiole/tap/mini`.
+Your configuration files and [learned preferences](docs/spec/search.md#order)
+stay in place.
 
-### Build and open
+### Build from source
 
-Clone this repository and run these commands from its root:
+If mini is running, type `quit mini` and press **Return** first. Otherwise
+opening the new build can bring up the old copy's panel.
+
+From the repository root:
 
 ```sh
 ./build-app
@@ -41,26 +39,33 @@ open build/mini.app
 
 ## First launch
 
-mini opens with an empty search field, even if Spotlight already
-uses mini's default shortcut, **Command-Space**.
+mini opens with an empty search field. Type `saf` to find Safari and
+press **Return** to open it or bring it forward. Use **↑** and **↓**
+to select another result or **Escape** to dismiss mini.
 
-Type `disk space` and press Return when **Storage** is selected.
-System Settings should open to Storage. Use the arrow keys to choose
-another result or Escape to dismiss the launcher.
+You can also open [System Settings](docs/spec/settings.md) pages
+(`disk space` for Storage), run [system commands](docs/spec/system.md)
+or use [Caffeine](docs/spec/caffeine.md) to keep your Mac awake.
 
-There's no Dock or menu bar icon. If the shortcut doesn't work, run
-`mini` or reopen `mini.app` to bring the panel back. To exit, type
-`quit mini` and press Return.
+**Command-Space** toggles mini. If Spotlight uses that shortcut, turn
+it off under **System Settings → Keyboard → Keyboard Shortcuts → Spotlight**
+or [choose another shortcut](#configuration) for mini.
 
-## Choose a shortcut
+There's no Dock or menu bar icon. Run `mini` again or reopen `mini.app`
+to show the panel without a shortcut. Type `quit mini` and press **Return**
+to exit.
 
-To use Command-Space for mini, turn off Spotlight's shortcut in
-**System Settings → Keyboard → Keyboard Shortcuts → Spotlight**.
-mini never changes it for you.
+## Configuration
 
-To keep Spotlight on Command-Space, type `config` in mini and press
-Return. Finder opens `~/.config/mini/`. Create `config.toml` there
-with an unused shortcut. For example:
+Type `config` and press **Return** to open `~/.config/mini/` in Finder.
+Create either file as needed. Changes take effect on save.
+
+- [config.toml](docs/spec/configuration.md) controls the shortcut, launch
+  at login, search, and [app aliases and folders](docs/spec/shortcuts.md).
+- [theme.toml](docs/spec/appearance.md) controls appearance.
+
+For example, create `config.toml` to open mini with **Control-Option-K**
+and use `dl` to open Downloads:
 
 ```toml
 [general]
@@ -70,20 +75,15 @@ hotkey = "ctrl+opt+k"
 dl = "~/Downloads"
 ```
 
-Save the file, then press **Control-Option-K**, type `dl` and press
-Return to open Downloads in Finder. No restart needed.
-
-Both `config.toml` and `theme.toml` are optional. See
-[configuration](docs/spec/configuration.md#general) for defaults and
-launch at login, [shortcuts](docs/spec/shortcuts.md) for app aliases
-and folders, and [appearance](docs/spec/appearance.md) for the theme.
+By default, mini [ranks matches](docs/spec/search.md#order) using your
+past choices. It stores queries with their selected results on your Mac.
+To turn off learning, set `learn_preferences = false` in the
+[search section](docs/spec/configuration.md#search) of `config.toml`.
 
 ## Contributing
 
-[Bug reports](CONTRIBUTING.md#reporting-a-bug) and
-[pull requests](CONTRIBUTING.md#making-a-change) are welcome.
-For a new feature, please [discuss it in a GitHub issue](CONTRIBUTING.md#proposing-a-feature)
-before writing code.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for project scope, bug reports
+and pull requests.
 
 ## License
 

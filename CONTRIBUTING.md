@@ -1,62 +1,58 @@
 # Contributing to mini
 
-Bug fixes and improvements to existing features can go straight to a
-pull request. You don't need to open an issue first.
+## Scope
 
-## Reporting a bug
+mini is intentionally small. We prioritize speed, reliability and
+refinements to existing features. Bug fixes and improvements can go
+straight to a pull request.
 
-In this repository on GitHub, choose **Issues → New issue → Bug report**.
-Include the exact keys or query you used and what mini showed. If a
-setting matters, share just the relevant lines, with private paths
-removed.
+The following are permanently out of scope. Please don't open issues
+or pull requests proposing them:
+
+- AI and LLM integrations
+- Web search, bookmarks and URL shortcuts
+- Calculators, currency and unit converters
+- Clipboard history, snippets and text expansion
+- General file search and indexing
+- Window management, application management and app-specific actions
+- Scripts, workflows, automation and custom commands
+- Plugins and extensions
+- System toggles beyond [Caffeine](docs/spec/caffeine.md)
+- Built-in productivity tools, emoji pickers and color pickers
+- Accounts, cloud sync and telemetry
+- Graphical preferences, setup wizards, Dock and menu bar icons
+- Contextual action menus
+- Ads and sponsored results
 
 ## Proposing a feature
 
-Check [mini's scope](docs/spec/README.md#scope) and search GitHub Issues
-for an existing discussion. If there isn't one, open a blank issue.
-Describe what you're trying to do and how you'd like it to work. A
-short example of what you'd type and what mini would show helps.
+For other feature proposals, search GitHub Issues first. If there's no
+existing discussion, open an issue describing what you'd type and what
+mini should do. Wait for maintainer agreement before writing code.
 
-Please wait for the maintainer to agree on the feature in the issue
-before you start implementing it.
+## Reporting a bug
+
+Choose **Issues → New issue → Bug report** on GitHub. Include the exact
+keys or query, what you expected and what mini showed. Share only the
+relevant configuration lines and remove private paths.
 
 ## Making a change
 
-Fork the repository, clone your fork and create a branch from `main`.
-You'll need the [build tools](README.md#install), plus Git and
-Python 3 for the documentation checks.
+You'll need the [build tools](README.md#install), Git and Python 3.
 
-Start with the relevant [feature spec](docs/spec/README.md#files),
-including its engineering decisions, and any
-[design notes](docs/design/README.md) it points to. If you're changing
-the intended behavior, update the spec first. Keep the spec and code in
-the same pull request. See [AGENTS.md](AGENTS.md) for project conventions.
+1. Create a branch from `main` in your fork.
+2. Read the relevant [feature spec](docs/spec/README.md#files),
+   engineering decisions and [project conventions](AGENTS.md).
+   If behavior changes, update the spec first and include it in the
+   same pull request.
+3. For a bug fix, add a regression test where practical. For example,
+   run `swift test --filter SearchTests` to check [search](Sources/MiniCore/Search.swift)
+   against [its tests](Tests/MiniCoreTests/SearchTests.swift). To try the
+   app, [build and open it](README.md#build-from-source).
+4. Run `./check` from the repository root to check documentation links,
+   build mini and run the tests.
+5. Open a pull request against `main`. Describe the change, link related
+   issues and say what you tested. For System Settings changes, include
+   the macOS version and [which page opened](docs/spec/settings.md#availability).
 
-For example, if `code` finds Xcode ahead of Visual Studio Code:
-
-1. Check the [ranking rules](docs/spec/search.md#order). A word starting
-   with `code` should beat a match inside a word.
-2. Look at [Search.swift](Sources/MiniCore/Search.swift) and the matching
-   case in [SearchTests.swift](Tests/MiniCoreTests/SearchTests.swift).
-   Run the search tests with `swift test --filter SearchTests`.
-3. If the tests pass but the app still gets it wrong, check what
-   [Catalog.swift](Sources/mini/Catalog.swift) passes to search, including
-   any configured aliases.
-
-For a bug fix, add a test that reproduces the problem where practical.
-To try a change in the app, quit the running copy with `quit mini`, then
-[build and open](README.md#build-and-open) the new one. Otherwise the
-old copy may just show its panel.
-
-## Submitting a pull request
-
-Run `./check` from the repository root. It checks documentation links,
-builds mini and runs the test suite.
-
-Push your branch to your fork and open a pull request against `main`.
-Describe the change, link any related issue and say what you tested.
-For a System Settings destination, include the macOS version and
-[which page actually opened](docs/spec/settings.md#availability).
-
-Maintainers: see [Releasing mini](docs/releasing.md) for the release and
-Homebrew steps.
+Maintainers: see [Releasing mini](docs/releasing.md).

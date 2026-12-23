@@ -52,12 +52,18 @@ text_color = "#FFFFFF"
 corner_radius = 8
 ```
 
-Hiding icons or categories reclaims their space. Categories are optional
-type labels such as Application or System Settings. Turning them off
-must not hide information needed to distinguish targets or understand
-what an action will do: when two results for a query share a title, both
-show their category or location whatever `show_category` says.
-Selection styling follows the highlighted row.
+Show at most one secondary label on the right, in this order:
+
+1. When results share a title, distinguish them by location or category,
+   or by key for folders with the same path.
+2. Show the [app aliases or folder key](shortcuts.md#explicit-shortcuts).
+3. If `show_category` is on, show the type, such as Application or
+   System Settings. Otherwise leave the space to the title.
+
+Let the secondary label use spare title space. If folder keys for the
+same path don't fit, shorten their shared prefix first so the differing
+text stays visible. Hiding icons reclaims their space. Selection styling
+follows the highlighted row.
 
 ## Values
 
@@ -70,16 +76,17 @@ avoid clipping the chosen font.
 
 ## Layout
 
-The layout stays fixed: one input and a list beneath it. Between them a
-message line appears only while mini has something to say: an
-[action error](launcher.md#choosing-a-result), a
-[configuration diagnostic](configuration.md#editing-and-recovery), or
-[instructions about the shortcut](configuration.md#general), or the
-[question that confirms](system.md#power-and-session) a restart,
-shutdown or logout. It holds one message, in the results font and
-`secondary_color`. The question, then an action error, show until the
-query changes or the panel closes; otherwise the diagnostic or the
-instructions show.
+The panel has one input above the results. Between them, show a single
+message only when needed, in the results font and `secondary_color`.
+In order of priority:
+
+1. A [power or session confirmation](system.md#power-and-session).
+2. An [action error](launcher.md#choosing-a-result).
+3. A [configuration error](configuration.md#editing-and-recovery).
+4. [Shortcut instructions or a Login Items message](configuration.md#general).
+
+Changing the query or closing the panel clears confirmations and
+action errors.
 
 One theme applies whether the system appearance is light or dark. No
 theme editor, custom widgets, or executable theme files.

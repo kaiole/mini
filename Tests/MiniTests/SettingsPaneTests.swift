@@ -111,7 +111,7 @@ private let desktop = SettingsHardware(battery: false, login: .password, appleSi
         }
     }
 
-    @Test func laterWordsOfDisplayedNamesOutrankSynonymPrefixesButAliasWordsDoNot() throws {
+    @Test func laterWordsOfFolderKeysOutrankSynonymPrefixesButAliasWordsDoNot() throws {
         let config = try Config.parse("""
         [aliases]
         "my volume" = "Music"
@@ -121,7 +121,7 @@ private let desktop = SettingsHardware(battery: false, login: .password, appleSi
         let music = AppRecord(path: "/System/Applications/Music.app", name: "Music")
         let catalog = Catalog(applications: [music], panes: panes, config: config, caffeineOn: false)
         let results = Search.results(for: "vol", in: catalog.items, fuzzy: false, learned: nil)
-        #expect(results.map { catalog.entries[$0].title } == ["Work Volume", "Sound", "Music"])
+        #expect(results.map { catalog.entries[$0].title } == ["/Volumes/Work", "Sound", "Music"])
     }
 
     @Test func nativeArtworkTakesPriorityOverThePaneAndApp() throws {

@@ -16,12 +16,13 @@ obs = "Obsidian"
 ```
 
 An alias names an [application](search.md#applications) by its full
-display name. Show the app's name in results, not a second launcher item.
-If the app is absent, ambiguous, or application search is disabled, the
-alias cannot launch it. Never guess between two installations. An
-alias whose app is absent or ambiguous gives one row, only for a query
-that is exactly its key, saying which of the two it is; Return on that
-row does nothing.
+display name. Show one result under the app's name, with its aliases
+as [secondary text](appearance.md#input-and-results) even when the query
+matches the name. Separate multiple aliases with commas in config order.
+
+If application search is disabled, omit aliases. If the app is missing
+or ambiguous, show an explanation only for an exact alias query. Return
+on that row does nothing. Never guess between installations.
 
 ## Folders
 
@@ -31,16 +32,14 @@ vault = "~/vault"
 projects = "~/Developer"
 ```
 
-Only a listed key makes a personal folder searchable. Match the key,
-not the path. Show the path alongside the key and open that directory
-in Finder on Return. Accept absolute paths and paths starting with
-`~/`. No globbing, environment substitution, or command execution.
+Match only the configured key, never the path. Show the path as the
+title, truncated in the middle if needed, and the key as
+[secondary text](appearance.md#input-and-results). Return opens the
+folder in Finder. If the target is missing or isn't a directory, report
+the error instead of opening its parent.
 
-Listing `vault` does not make its children, parents, or siblings searchable.
-Never offer recent folders, enumerate directory contents for search,
-or treat pasted paths as instructions to open them. If the target is
-missing or not a directory, report that rather than opening its parent.
-
-The built-in [Trash](system.md#trash) and
-[config](launcher.md#managing-mini) commands are specific destinations,
-not permission to search the filesystem.
+Accept absolute paths and paths starting with `~/`. Don't expand globs
+or environment variables, run commands, or open pasted paths. A shortcut
+doesn't make a folder's contents, parents or siblings searchable. Never
+suggest recent folders. The built-in [Trash](system.md#trash) and [config](launcher.md#managing-mini)
+commands open only those directories.
