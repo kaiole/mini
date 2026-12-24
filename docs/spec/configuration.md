@@ -62,6 +62,31 @@ exclude = []
   Hide every installation with that name, not partial matches or other
   types of result.
 
+## Folder search
+
+```toml
+[folder_search]
+include = []
+exclude = []
+```
+
+Add [folders to search](search.md#discovered-folders) by path. With no
+includes, mini scans no folders for this feature. For example:
+
+```toml
+[folder_search]
+include = ["~/personal/*", "~/school/*/*", "~/work/*/projects/*", "~/vault"]
+exclude = ["~/personal/archive", "~/school/2025", "~/work/*/projects/old"]
+```
+
+- Both lists take absolute paths or paths starting with `~/`.
+  A whole path component `*` matches exactly one directory level.
+  `~/school/*/*` adds courses, not the school or year folders.
+  A literal path adds only that folder. Don't use `.`, `..`, partial
+  wildcards or recursive `**`. No other characters have special meaning.
+- Exclude a path and its whole subtree, regardless of case or pattern
+  order. Exclusions affect only discovery, never [folder keys](shortcuts.md#folders).
+
 ## Features
 
 ```toml

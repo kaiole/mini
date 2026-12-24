@@ -44,6 +44,27 @@ import Testing
         #expect(results("zebra", in: catalog).isEmpty)
     }
 
+    @Test func discoveredFoldersMatchByNameAndShowParentsWithoutChangingShortcuts() throws {
+        let config = try Config.parse("""
+        [folders]
+        atlas = "~/Other"
+        [applications]
+        exclude = ["Atlas"]
+        """)
+        let folders = Catalog(folderPaths: [Paths.home + "/Projects/Atlas", "/Volumes/Work/Atlas", "/Other/Zebra"])
+        let catalog = Catalog(applications: [], panes: [], config: config, caffeineOn: false, discovered: folders)
+        let rows = results("atlas", in: catalog)
+        #expect(rows.map(\.entry.title) == ["~/Other", "Atlas", "Atlas"])
+        #expect(rows.map(\.detail) == ["atlas", "~/Projects", "/Volumes/Work"])
+        #expect(rows.last?.entry.action == .openFolder("/Volumes/Work/Atlas"))
+        #expect(Set(rows.map(\.entry.id)).count == 3)
+        #expect(results("projects", in: catalog).isEmpty)
+        for showCategory in [false, true] {
+            #expect(results("zebra", in: catalog, showCategory: showCategory).map(\.detail) == ["/Other"])
+        }
+        #expect(results("other", in: catalog).isEmpty)
+    }
+
     @Test func unrelatedKeysForTheSamePathDoNotHideCloserMatches() throws {
         let prefix = "Quarterly " + String(repeating: "W", count: 28)
         let config = try Config.parse("""

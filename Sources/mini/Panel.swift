@@ -50,13 +50,15 @@ struct ResultRow {
         }
         let abbreviated = abbreviate(folderKeys.values.filter { $0.count > 1 })
         return entries.map { entry in
-            let detail: String? = if titles[entry.title, default: 0] > 1 {
+            let detail: String? = if case .openFolder = entry.action {
+                entry.location ?? entry.shortcutLabel
+            } else if titles[entry.title, default: 0] > 1 {
                 entry.location ?? entry.shortcutLabel ?? entry.category
             } else {
                 entry.shortcutLabel ?? (showCategory ? entry.category : nil)
             }
-            let abbreviatedKey: String? = if case .openFolder = entry.action, let detail {
-                abbreviated[detail]
+            let abbreviatedKey: String? = if case .openFolder = entry.action, let key = entry.shortcutLabel {
+                abbreviated[key]
             } else {
                 nil
             }

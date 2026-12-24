@@ -50,7 +50,18 @@ struct Catalog {
 
     init() {}
 
-    init(applications: [AppRecord], panes: [SettingsPane], config: Config, caffeineOn: Bool) {
+    init(folderPaths: [String]) {
+        for path in folderPaths {
+            let url = URL(filePath: path, directoryHint: .isDirectory)
+            let parent = Paths.abbreviated(url.deletingLastPathComponent().path)
+            add(Entry(id: "directory:" + path, title: url.lastPathComponent, category: "Folder",
+                      location: parent, icon: .file(path), action: .openFolder(path)),
+                names: [url.lastPathComponent])
+        }
+    }
+
+    init(applications: [AppRecord], panes: [SettingsPane], config: Config, caffeineOn: Bool,
+         discovered: Catalog = Catalog()) {
         let features = config.features
         if features.applications { addApplications(applications, filter: config.applications, aliases: config.aliases) }
         if features.systemSettings {
@@ -92,6 +103,8 @@ struct Catalog {
                       shortcutLabel: folder.key, icon: .file(Paths.expanded(folder.target)), action: .openFolder(folder.target)),
                 names: [folder.key], shortcuts: [folder.key], sortTitle: folder.key)
         }
+        entries += discovered.entries
+        items += discovered.items
     }
 
     private mutating func addApplications(_ applications: [AppRecord], filter: ApplicationFilter, aliases: [Shortcut]) {
@@ -122,7 +135,7 @@ struct Catalog {
                 names: [], shortcuts: [alias.normalizedKey], exactShortcutOnly: true)
         }
         for app in visible {
-            let folder = URL(fileURLWithPath: app.path).deletingLastPathComponent().path
+            let folder = URL(filePath: app.path, directoryHint: .isDirectory).deletingLastPathComponent().path
             let keys = aliasKeys[app.path]
             add(Entry(id: "app:" + app.path, title: app.name, category: "Application", location: Paths.abbreviated(folder),
                       shortcutLabel: keys?.joined(separator: ", "), icon: .file(app.path), action: .openApplication(app.path)),

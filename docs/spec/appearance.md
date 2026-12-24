@@ -102,7 +102,8 @@ Show at most one secondary label on the right, in this order:
 
 1. When results share a title, distinguish them by location or category,
    or by key for folders with the same path.
-2. Show the [app aliases or folder key](shortcuts.md#explicit-shortcuts).
+2. Show the [app aliases or folder key](shortcuts.md#explicit-shortcuts),
+   or the parent path for a [discovered folder](search.md#discovered-folders).
 3. If `show_category` is on, show the type, such as Application or
    System Settings. Otherwise leave the space to the title.
 

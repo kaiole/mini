@@ -86,6 +86,19 @@ exclude = ["Books", "Chess"]
 See [application filters](docs/spec/configuration.md#applications) for
 the background and agent switches.
 
+To find folders by name without giving each one a shortcut, add
+[folder search patterns](docs/spec/configuration.md#folder-search).
+Each `*` matches one folder level. This example adds projects under
+Developer except for archive, and courses two levels under school:
+
+```toml
+[folder_search]
+include = ["~/Developer/*", "~/school/*/*"]
+exclude = ["~/Developer/archive", "~/school/2025"]
+```
+
+Return opens the folder in Finder. mini doesn't search files.
+
 By default, mini [ranks matches](docs/spec/search.md#order) using your
 past choices. It stores queries with their selected results on your Mac.
 To turn off learning, set `learn_preferences = false` in the
