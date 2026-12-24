@@ -5,6 +5,91 @@ import Testing
 
 @MainActor
 @Suite struct ResultCellTests {
+    @Test func paddingAndIconSpacingDoNotShiftWithSelection() throws {
+        let catalog = Catalog(applications: [], panes: [], config: Config(), caffeineOn: false)
+        let rows = ResultRow.rows(for: catalog.entries, showCategory: true)
+        let result = try #require(rows.first { $0.entry.id == "command:quit" })
+        let detail = try #require(result.detail)
+        let rowView = SelectionRowView()
+        let cell = ResultCell()
+        cell.frame = NSRect(x: 0, y: 0, width: 400, height: 40)
+        rowView.addSubview(cell)
+        var style = RowStyle(text: .red, secondary: .blue, selectedText: .green, iconSize: 20,
+                             selectedSecondary: .yellow, selectionBorderWidth: 3, padding: 17, iconSpacing: 6)
+        let icon = NSImage(systemSymbolName: "xmark", accessibilityDescription: nil)
+        cell.configure(row: result, icon: icon, style: style, selected: false)
+        cell.layoutSubtreeIfNeeded()
+
+        let labels = cell.subviews.compactMap { $0 as? NSTextField }
+        let title = try #require(labels.first { $0.stringValue == result.entry.title })
+        let secondary = try #require(labels.first { $0.stringValue == detail })
+        let iconView = try #require(cell.subviews.compactMap { $0 as? NSImageView }.first)
+        #expect(iconView.frame.minX == style.padding)
+        #expect(title.frame.minX == iconView.frame.maxX + style.iconSpacing)
+        #expect(secondary.frame.maxX == cell.bounds.maxX - style.padding)
+        #expect(title.textColor == style.text)
+        #expect(secondary.textColor == style.secondary)
+        #expect(iconView.contentTintColor == style.text)
+
+        let titleFrame = title.frame
+        let secondaryFrame = secondary.frame
+        rowView.isSelected = true
+        cell.layoutSubtreeIfNeeded()
+        #expect(title.frame == titleFrame)
+        #expect(secondary.frame == secondaryFrame)
+        #expect(title.textColor == style.selectedText)
+        #expect(secondary.textColor == style.selectedSecondary)
+        #expect(iconView.contentTintColor == style.selectedText)
+        rowView.isSelected = false
+        #expect(secondary.textColor == style.secondary)
+
+        style.showIcons = false
+        cell.configure(row: result, icon: icon, style: style, selected: false)
+        cell.layoutSubtreeIfNeeded()
+        #expect(iconView.isHidden)
+        #expect(title.frame.minX == style.padding)
+        #expect(secondary.frame == secondaryFrame)
+    }
+
+    @Test func selectionBorderStaysInsideTheRoundedRow() throws {
+        let row = SelectionRowView(frame: NSRect(x: 0, y: 0, width: 32, height: 24))
+        row.style = RowStyle(selectionFill: .white, selectionRadius: 6, spacing: 4,
+                             selectionBorderWidth: 3, selectionBorderColor: .black)
+        let context = try #require(CGContext(data: nil, width: 32, height: 24, bitsPerComponent: 8,
+                                             bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
+        row.drawSelection(in: row.bounds)
+        NSGraphicsContext.restoreGraphicsState()
+        let bitmap = NSBitmapImageRep(cgImage: try #require(context.makeImage()))
+        #expect(bitmap.colorAt(x: 16, y: 0)?.alphaComponent == 0)
+        #expect(bitmap.colorAt(x: 0, y: 2)?.alphaComponent == 0)
+        #expect(bitmap.colorAt(x: 0, y: 12)?.redComponent == 0)
+        #expect(bitmap.colorAt(x: 0, y: 12)?.alphaComponent == 1)
+        #expect(bitmap.colorAt(x: 3, y: 12)?.redComponent == 1)
+    }
+
+    @Test func colorAlphaMultipliesOpacity() throws {
+        let color = try #require(RGB(hex: "#C0804080"))
+        #expect(abs(NSColor(color).alphaComponent - 128.0 / 255) < 0.000_001)
+        #expect(abs(NSColor(color, alpha: 0.5).alphaComponent - 64.0 / 255) < 0.000_001)
+    }
+
+    @Test func fontWeightKeepsNamedFamilyAndPrefersTheClosestFace() {
+        #expect(NSFont.named("HelveticaNeue-Italic", size: 20).fontName == "HelveticaNeue-Italic")
+        let weighted = NSFont.named("HelveticaNeue-Italic", size: 20, weight: .bold)
+        #expect(weighted.fontName == "HelveticaNeue-BoldItalic")
+        #expect(weighted.pointSize == 20)
+        #expect(NSFont.named("HelveticaNeue", size: 20, weight: .semibold).fontName == "HelveticaNeue-Medium")
+    }
+
+    @Test func missingFaceUsesTheRequestedSystemWeight() {
+        let weighted = NSFont.systemFont(ofSize: 20, weight: .semibold)
+        #expect(NSFont.named("system", size: 20, weight: .semibold) == weighted)
+        #expect(NSFont.named("__mini_missing_font__", size: 20, weight: .semibold) == weighted)
+    }
+
     @Test func keysSharingAShortPathCanUseTheSpaceBesideIt() throws {
         let prefix = String(repeating: "W", count: 28)
         let config = try Config.parse("""

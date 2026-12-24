@@ -3,7 +3,8 @@
 ## Opening and closing
 
 The global shortcut toggles one panel on the active desktop. Center it
-horizontally in the upper third of the display containing the pointer.
+horizontally on the display containing the pointer, at the
+[configured height](appearance.md#window) in the upper third by default.
 Focus the input immediately, even over a full-screen app.
 
 Opening mini directly shows the panel, even if mini is already running

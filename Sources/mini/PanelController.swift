@@ -19,8 +19,8 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
     private let frame = FlippedView()
     private let blur = NSVisualEffectView()
     private let tint = NSView()
-    private let searchIcon = NSImageView()
-    private let field = NSTextField()
+    private let input = PanelInput()
+    private var field: NSTextField { input.field }
     private let message = NSTextField(wrappingLabelWithString: "")
     private let scroll = NSScrollView()
     private let table = NSTableView()
@@ -29,8 +29,6 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
     private var theme = Theme()
     private var maxResults = 6
     private var style = RowStyle()
-    private var inputFont = NSFont.systemFont(ofSize: 24)
-    private var inputHeight: CGFloat = 56
     private var rowPitch: CGFloat = 48
     private var rows: [ResultRow] = []
     private var actionError: String?
@@ -54,14 +52,6 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
         blur.state = .active
         tint.wantsLayer = true
 
-        field.isBordered = false
-        field.isBezeled = false
-        field.drawsBackground = false
-        field.focusRingType = .none
-        field.usesSingleLineMode = true
-        field.lineBreakMode = .byClipping
-        field.cell?.isScrollable = true
-        field.cell?.wraps = false
         field.delegate = self
 
         message.isSelectable = false
@@ -93,7 +83,7 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
         scroll.automaticallyAdjustsContentInsets = false
         scroll.contentInsets = NSEdgeInsetsZero
 
-        for view in [blur, tint, searchIcon, field, message, scroll] { frame.addSubview(view) }
+        for view in [blur, tint, input, message, scroll] { frame.addSubview(view) }
     }
 
     // MARK: Theme
@@ -110,32 +100,28 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
         blur.maskImage = Self.roundedMask(radius: window.cornerRadius)
         panel.hasShadow = window.shadow
 
-        inputFont = .named(theme.input.font, size: theme.input.fontSize)
-        inputHeight = max(theme.input.height, inputFont.lineHeight + 4)
-        field.font = inputFont
-        field.textColor = NSColor(theme.input.textColor)
-        field.placeholderAttributedString = NSAttributedString(string: theme.input.placeholder, attributes: [
-            .font: inputFont, .foregroundColor: NSColor(theme.results.secondaryColor),
-        ])
-        searchIcon.isHidden = !theme.input.showIcon
-        searchIcon.image = NSImage(systemSymbolName: "magnifyingglass", accessibilityDescription: nil)?
-            .withSymbolConfiguration(.init(pointSize: theme.input.fontSize * 0.8, weight: .regular))
-        searchIcon.contentTintColor = NSColor(theme.input.textColor)
-
+        input.apply(theme)
         let results = theme.results
-        let resultsFont = NSFont.named(results.font, size: results.fontSize)
+        let selection = theme.selection
+        let resultsFont = NSFont.named(results.font, size: results.fontSize, weight: results.fontWeight)
         style = RowStyle(
             titleFont: resultsFont,
-            detailFont: .named(results.font, size: results.fontSize * 0.85),
+            detailFont: .named(results.font, size: results.fontSize * 0.85, weight: results.fontWeight),
             text: NSColor(results.textColor),
             secondary: NSColor(results.secondaryColor),
-            selectedText: NSColor(theme.selection.textColor),
-            selectionFill: NSColor(theme.selection.background),
-            selectionRadius: theme.selection.cornerRadius,
+            selectedText: NSColor(selection.textColor),
+            selectionFill: NSColor(selection.background),
+            selectionRadius: selection.cornerRadius,
             spacing: results.spacing,
             iconSize: results.iconSize,
-            showIcons: results.showIcons)
-        let rowHeight = max(results.rowHeight, resultsFont.lineHeight + 4, results.showIcons ? results.iconSize + 4 : 0)
+            showIcons: results.showIcons,
+            selectedSecondary: NSColor(selection.secondaryColor ?? results.secondaryColor),
+            selectionBorderWidth: selection.borderWidth,
+            selectionBorderColor: NSColor(selection.borderColor),
+            padding: results.padding + selection.borderWidth,
+            iconSpacing: results.iconSpacing)
+        let contentHeight = max(resultsFont.lineHeight, results.showIcons ? results.iconSize : 0)
+        let rowHeight = max(results.rowHeight, contentHeight + 4 + 2 * selection.borderWidth)
         rowPitch = rowHeight + results.spacing
         table.rowHeight = rowPitch
         message.font = resultsFont
@@ -174,7 +160,7 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
         layout()
         panel.makeKeyAndOrderFront(nil)
         panel.makeFirstResponder(field)
-        (panel.fieldEditor(false, for: field) as? NSTextView)?.insertionPointColor = NSColor(theme.input.textColor)
+        input.updateCursor()
         opened()
     }
 
@@ -386,8 +372,6 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
 
     // MARK: Layout
 
-    /// Sizes the panel to its content, growing downwards from a fixed top in the upper third of the
-    /// screen and staying within the visible screen.
     private func layout() {
         guard let screen = screen ?? NSScreen.main else { return }
         let visible = screen.visibleFrame
@@ -396,31 +380,27 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
         let inset = window.borderWidth + window.padding
         let inner = max(0, width - 2 * inset)
         let spacing = theme.results.spacing
-        var y = inset
-
-        let iconWidth: CGFloat = theme.input.showIcon ? theme.input.fontSize : 0
-        let iconGap: CGFloat = theme.input.showIcon ? 10 : 0
-        searchIcon.frame = NSRect(x: inset, y: y + (inputHeight - iconWidth) / 2, width: iconWidth, height: iconWidth)
-        let fieldHeight = inputFont.lineHeight + 2
-        field.frame = NSRect(x: inset + iconWidth + iconGap, y: y + (inputHeight - fieldHeight) / 2,
-                             width: max(0, inner - iconWidth - iconGap), height: fieldHeight)
-        y += inputHeight
-
-        if let text = confirming?.command.question ?? actionError ?? standingMessage() {
+        input.frame = NSRect(x: inset, y: inset, width: inner, height: input.height)
+        let text = confirming?.command.question ?? actionError ?? standingMessage()
+        message.isHidden = text == nil
+        var messageHeight: CGFloat = 0
+        if let text {
             message.stringValue = text
-            message.isHidden = false
-            let height = message.cell?.cellSize(forBounds: NSRect(x: 0, y: 0, width: inner, height: 1000)).height ?? 0
-            y += spacing
-            message.frame = NSRect(x: inset, y: y, width: inner, height: ceil(height))
-            y += ceil(height)
-        } else {
-            message.isHidden = true
+            let bounds = NSRect(x: 0, y: 0, width: inner, height: 1000)
+            messageHeight = spacing + ceil(message.cell?.cellSize(forBounds: bounds).height ?? 0)
         }
 
-        let top = min(visible.maxY, visible.maxY - visible.height * 0.2)
-        let room = top - visible.minY - y - inset - spacing / 2
-        var visibleRows = min(rows.count, maxResults)
-        while visibleRows > 0 && CGFloat(visibleRows) * rowPitch > room { visibleRows -= 1 }
+        let placement = PanelPlacement(visible: visible, position: window.position,
+                                       beforeRows: 2 * inset + input.height + messageHeight + spacing / 2,
+                                       margin: theme.input.marginBottom, rowPitch: rowPitch,
+                                       rowCount: min(rows.count, maxResults))
+        let visibleRows = placement.visibleRows
+        var y = inset + input.height
+        if text != nil || visibleRows > 0 { y += placement.margin }
+        if text != nil {
+            message.frame = NSRect(x: inset, y: y + spacing, width: inner, height: messageHeight - spacing)
+            y += messageHeight
+        }
         if visibleRows > 0 {
             y += spacing / 2
             scroll.frame = NSRect(x: inset, y: y, width: inner, height: CGFloat(visibleRows) * rowPitch)
@@ -432,10 +412,26 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
         }
 
         let height = y + inset
-        panel.setFrame(NSRect(x: visible.midX - width / 2, y: top - height, width: width, height: height), display: true)
+        panel.setFrame(NSRect(x: visible.midX - width / 2, y: placement.top - height, width: width, height: height), display: true)
         blur.frame = frame.bounds
         tint.frame = frame.bounds
         panel.invalidateShadow()
+    }
+}
+
+struct PanelPlacement {
+    let top: CGFloat
+    let margin: CGFloat
+    let visibleRows: Int
+
+    init(visible: NSRect, position: CGFloat, beforeRows: CGFloat, margin: CGFloat, rowPitch: CGFloat, rowCount: Int) {
+        self.margin = min(margin, max(0, visible.height - beforeRows - rowPitch))
+        let base = beforeRows + self.margin
+        let room = min(visible.height, max(visible.height * (1 - position), base + rowPitch))
+        top = visible.minY + room
+        var count = rowCount
+        while count > 0 && base + CGFloat(count) * rowPitch > room { count -= 1 }
+        visibleRows = count
     }
 }
 

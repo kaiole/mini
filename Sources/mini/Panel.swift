@@ -107,6 +107,11 @@ struct RowStyle {
     var spacing: CGFloat = 4
     var iconSize: CGFloat = 24
     var showIcons = true
+    var selectedSecondary = NSColor.gray
+    var selectionBorderWidth: CGFloat = 0
+    var selectionBorderColor = NSColor(srgbRed: 0.2, green: 0.2, blue: 0.2, alpha: 1)
+    var padding: CGFloat = 10
+    var iconSpacing: CGFloat = 10
 }
 
 final class SelectionRowView: NSTableRowView {
@@ -124,15 +129,28 @@ final class SelectionRowView: NSTableRowView {
     }
 
     override func drawSelection(in dirtyRect: NSRect) {
-        style.selectionFill.setFill()
         let rect = bounds.insetBy(dx: 0, dy: style.spacing / 2)
-        NSBezierPath(roundedRect: rect, xRadius: style.selectionRadius, yRadius: style.selectionRadius).fill()
+        guard !rect.isEmpty else { return }
+        let radius = min(style.selectionRadius, min(rect.width, rect.height) / 2)
+        let outline = NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius)
+        style.selectionFill.setFill()
+        outline.fill()
+
+        let width = style.selectionBorderWidth
+        guard width > 0 else { return }
+        let interior = rect.insetBy(dx: width, dy: width)
+        if !interior.isEmpty {
+            let innerRadius = max(0, radius - width)
+            outline.appendRoundedRect(interior, xRadius: innerRadius, yRadius: innerRadius)
+            outline.windingRule = .evenOdd
+        }
+        style.selectionBorderColor.setFill()
+        outline.fill()
     }
 }
 
 final class ResultCell: NSView {
     static let identifier = NSUserInterfaceItemIdentifier("result")
-    private static let inset: CGFloat = 10
 
     private let iconView = NSImageView()
     private let titleLabel = NSTextField(labelWithString: "")
@@ -182,19 +200,19 @@ final class ResultCell: NSView {
     private func applyColors() {
         let text = isSelected ? style.selectedText : style.text
         titleLabel.textColor = text
-        detailLabel.textColor = style.secondary
+        detailLabel.textColor = isSelected ? style.selectedSecondary : style.secondary
         iconView.contentTintColor = tintsIcon ? text : nil
     }
 
     override func layout() {
         super.layout()
         let height = bounds.height
-        var x = Self.inset
+        var x = style.padding
         if style.showIcons {
             iconView.frame = NSRect(x: x, y: (height - style.iconSize) / 2, width: style.iconSize, height: style.iconSize)
-            x += style.iconSize + Self.inset
+            x += style.iconSize + style.iconSpacing
         }
-        let available = max(0, bounds.width - x - Self.inset)
+        let available = max(0, bounds.width - x - style.padding)
         let gap: CGFloat = detailLabel.isHidden ? 0 : 12
         var detailWidth: CGFloat = 0
         if !detailLabel.isHidden, let cell = detailLabel.cell {
@@ -206,7 +224,7 @@ final class ResultCell: NSView {
             }
             let size = cell.cellSize
             detailWidth = min(ceil(size.width), limit)
-            detailLabel.frame = NSRect(x: bounds.width - Self.inset - detailWidth, y: (height - size.height) / 2,
+            detailLabel.frame = NSRect(x: bounds.width - style.padding - detailWidth, y: (height - size.height) / 2,
                                        width: detailWidth, height: size.height)
         }
         let titleHeight = titleLabel.intrinsicContentSize.height
@@ -217,14 +235,29 @@ final class ResultCell: NSView {
 
 extension NSColor {
     convenience init(_ rgb: RGB, alpha: Double = 1) {
-        self.init(srgbRed: rgb.red, green: rgb.green, blue: rgb.blue, alpha: alpha)
+        self.init(srgbRed: rgb.red, green: rgb.green, blue: rgb.blue, alpha: rgb.alpha * alpha)
     }
 }
 
 extension NSFont {
-    /// "system" is the system font, which also stands in for a face that is not installed.
-    static func named(_ name: String, size: CGFloat) -> NSFont {
-        name == "system" ? .systemFont(ofSize: size) : NSFont(name: name, size: size) ?? .systemFont(ofSize: size)
+    static func named(_ name: String, size: CGFloat, weight: Theme.FontWeight? = nil) -> NSFont {
+        let requestedWeight: NSFont.Weight? = switch weight {
+        case .light: .light
+        case .regular: .regular
+        case .medium: .medium
+        case .semibold: .semibold
+        case .bold: .bold
+        case nil: nil
+        }
+        guard name != "system", let face = NSFont(name: name, size: size) else {
+            return .systemFont(ofSize: size, weight: requestedWeight ?? .regular)
+        }
+        guard let requestedWeight, let family = face.familyName else { return face }
+
+        let style = face.fontDescriptor.symbolicTraits.intersection([.italic, .condensed, .expanded])
+        let traits: [NSFontDescriptor.TraitKey: Any] = [.weight: requestedWeight.rawValue, .symbolic: style.rawValue]
+        let descriptor = NSFontDescriptor(fontAttributes: [.family: family, .traits: traits])
+        return NSFont(descriptor: descriptor, size: size) ?? face
     }
 
     var lineHeight: CGFloat { ceil(NSLayoutManager().defaultLineHeight(for: self)) }
