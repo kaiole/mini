@@ -184,6 +184,11 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
         showActionError(text)
     }
 
+    func showDiscoveryError(_ text: String) {
+        guard panel.isVisible, actionError == nil else { return }
+        showActionError(text)
+    }
+
     func showActionError(_ text: String) {
         actionError = text
         layoutMessage()

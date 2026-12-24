@@ -18,6 +18,19 @@ import Testing
             fuzzy = false
             learn_preferences = false
 
+            [applications]
+            include_background = true
+            include_agents = false
+            exclude = ["Books", "  cHess ", "CHESS"]
+
+            [folder_search]
+            include = [
+                "~/school/*/*",
+                "/Users/Shared/*/projects/*",
+                "~/personal",
+            ]
+            exclude = ["~/school/2025", "/Users/Shared/*/projects/old"]
+
             [features]
             applications = false
             system_settings = false
@@ -33,6 +46,10 @@ import Testing
             """)
         #expect(config.hotkey == Hotkey(key: "k", modifiers: [.ctrl, .opt]))
         #expect(config.launchAtLogin && config.maxResults == 9 && !config.fuzzy && !config.learnPreferences)
+        #expect(config.applications.includeBackground && !config.applications.includeAgents)
+        #expect(config.applications.exclude == ["books", "chess"])
+        #expect(config.folderSearch.include == ["~/school/*/*", "/Users/Shared/*/projects/*", "~/personal"])
+        #expect(config.folderSearch.exclude == ["~/school/2025", "/Users/Shared/*/projects/old"])
         let f = config.features
         #expect(!f.applications && !f.systemSettings && !f.powerCommands && !f.caffeine && !f.trash)
         #expect(config.aliases.map(\.target) == ["Ghostty"])
@@ -57,6 +74,11 @@ import Testing
     @Test(arguments: [
         "[general]\nmax_results = \"6\"",
         "[general]\nmax_results = 0",
+        "[applications]\ninclude_agents = 1",
+        "[applications]\ninclude_background = \"true\"",
+        "[applications]\nexclude = \"Books\"",
+        "[applications]\nexclude = [\"Chess\", false]",
+        "[applications]\nexclude = [\"  \"]",
         "[general]\nhotkey = \"space\"",
         "[general]\nhotkey = \"cmd+hyper+k\"",
         "[folders]\nvault = \"vault\"",
@@ -67,6 +89,19 @@ import Testing
     ])
     func rejectsWrongTypesAndValues(_ text: String) {
         #expect(error(text) != nil)
+    }
+
+    @Test(arguments: [
+        #""~/work""#, #"[4]"#, #"["~/ok", "relative"]"#, #"["$HOME"]"#,
+        #"["~/projects/**"]"#, #"["/projects/foo*"]"#, #"["~/projects/../*"]"#,
+        #"["~/./work"]"#, #"["~/work\u0000/ignored"]"#,
+    ])
+    func rejectsInvalidFolderPatterns(_ value: String) {
+        for key in ["include", "exclude"] {
+            let problem = error("[folder_search]\n\(key) = \(value)")
+            #expect(problem?.key == "folder_search.\(key)")
+            #expect(problem?.line == 2)
+        }
     }
 
     @Test func userTablesAcceptAnyKey() throws {

@@ -189,6 +189,62 @@ import Testing
         }
     }
 
+    @Test func narrowRowsKeepTheDifferenceBetweenParentFoldersWithoutIcons() throws {
+        let prefix = "/Projects/" + String(repeating: "W", count: 30)
+        let catalog = Catalog(folderPaths: ["\(prefix)/A/Atlas", "\(prefix)/B/Atlas"])
+        let rows = ResultRow.rows(for: catalog.entries, showCategory: false)
+        try #require(rows.count == 2)
+        let cell = ResultCell()
+        for (row, letter) in zip(rows, ["A", "B"]) {
+            cell.frame = NSRect(x: 0, y: 0, width: 180, height: 36)
+            cell.configure(row: row, icon: nil, style: RowStyle(showIcons: false), selected: false)
+            cell.layoutSubtreeIfNeeded()
+            let labels = cell.subviews.compactMap { $0 as? NSTextField }
+            let detail = try #require(labels.first { $0.stringValue != "Atlas" })
+            #expect(detail.stringValue == "…" + letter)
+            #expect(detail.frame.width >= detail.attributedStringValue.size().width)
+            cell.setFrameSize(NSSize(width: 1000, height: 36))
+            cell.layoutSubtreeIfNeeded()
+            #expect(detail.stringValue == prefix + "/" + letter)
+        }
+    }
+
+    @Test func narrowRowsDistinguishAppsAndFoldersInEachOfTwoLongParents() throws {
+        let prefix = "/Projects/" + String(repeating: "W", count: 30)
+        let paths = ["\(prefix)/A/Atlas", "\(prefix)/B/Atlas"]
+        let apps = paths.map { AppRecord(path: $0 + ".app", name: "Atlas") }
+        var catalog = Catalog(applications: apps, panes: [], config: Config(), caffeineOn: false)
+        catalog.append(Catalog(folderPaths: paths))
+        let rows = ResultRow.rows(for: catalog.entries.filter { $0.title == "Atlas" }, showCategory: false)
+        let cell = ResultCell()
+        cell.frame = NSRect(x: 0, y: 0, width: 130, height: 36)
+        var labels = Set<String>()
+        for row in rows {
+            cell.configure(row: row, icon: nil, style: RowStyle(showIcons: false), selected: false)
+            cell.layoutSubtreeIfNeeded()
+            let fields = cell.subviews.compactMap { $0 as? NSTextField }
+            let detail = try #require(fields.first { $0.stringValue != "Atlas" })
+            #expect(detail.frame.width >= detail.attributedStringValue.size().width)
+            labels.insert(detail.stringValue)
+        }
+        #expect(labels == ["A · …A", "A · …B", "F · …A", "F · …B"])
+    }
+
+    @Test func longDiscoveredFolderNamesKeepTheEndVisible() throws {
+        let prefix = "/Projects/" + String(repeating: "W", count: 30)
+        let catalog = Catalog(folderPaths: [prefix + "A", prefix + "B"])
+        let cell = ResultCell()
+        cell.frame = NSRect(x: 0, y: 0, width: 180, height: 36)
+        for row in ResultRow.rows(for: catalog.entries, showCategory: false) {
+            cell.configure(row: row, icon: nil, style: RowStyle(showIcons: false), selected: false)
+            cell.layoutSubtreeIfNeeded()
+            let labels = cell.subviews.compactMap { $0 as? NSTextField }
+            let title = try #require(labels.first { $0.stringValue == row.entry.title })
+            #expect(title.frame.width < title.attributedStringValue.size().width)
+            #expect(title.lineBreakMode == .byTruncatingMiddle)
+        }
+    }
+
     @Test func longFolderPathTruncatesInTheMiddleAndLeavesRoomForTheKey() throws {
         let path = "~/Developer/Projects/mini/Documentation"
         let config = try Config.parse("""

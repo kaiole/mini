@@ -20,9 +20,10 @@ display name. Show one result under the app's name, with its aliases
 as [secondary text](appearance.md#input-and-results) even when the query
 matches the name. Separate multiple aliases with commas in config order.
 
-If application search is disabled, omit aliases. If the app is missing
-or ambiguous, show an explanation only for an exact alias query. Return
-on that row does nothing. Never guess between installations.
+Omit aliases when application search is disabled or their targets are
+[filtered out](configuration.md#applications). If the app is missing or
+ambiguous, show an explanation only for an exact alias query. Return on
+that row does nothing. Never guess between installations.
 
 ## Folders
 
@@ -40,6 +41,8 @@ the error instead of opening its parent.
 
 Accept absolute paths and paths starting with `~/`. Don't expand globs
 or environment variables, run commands, or open pasted paths. A shortcut
-doesn't make a folder's contents, parents or siblings searchable. Never
-suggest recent folders. The built-in [Trash](system.md#trash) and [config](launcher.md#managing-mini)
-commands open only those directories.
+doesn't make a folder's contents, parents or siblings searchable. Only
+[folder search](configuration.md#folder-search) adds folders by name.
+Never suggest recent folders. The built-in [Trash](system.md#trash)
+and [config](launcher.md#managing-mini) commands open only those
+directories.

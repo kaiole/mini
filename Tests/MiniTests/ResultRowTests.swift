@@ -44,6 +44,38 @@ import Testing
         #expect(results("zebra", in: catalog).isEmpty)
     }
 
+    @Test func discoveredFoldersMatchByNameAndShowParentsWithoutChangingShortcuts() throws {
+        let config = try Config.parse("""
+        [folders]
+        atlas = "~/Other"
+        [applications]
+        exclude = ["Atlas"]
+        """)
+        let folders = Catalog(folderPaths: [Paths.home + "/Projects/Atlas", "/Volumes/Work/Atlas", "/Other/Zebra"])
+        var catalog = Catalog(applications: [], panes: [], config: config, caffeineOn: false)
+        catalog.append(folders)
+        let rows = results("atlas", in: catalog)
+        #expect(rows.map(\.entry.title) == ["~/Other", "Atlas", "Atlas"])
+        #expect(rows.map(\.detail) == ["atlas", "~/Projects", "/Volumes/Work"])
+        #expect(rows.last?.entry.action == .openDiscoveredFolder("/Volumes/Work/Atlas"))
+        #expect(Set(rows.map(\.entry.id)).count == 3)
+        #expect(results("projects", in: catalog).isEmpty)
+        for showCategory in [false, true] {
+            #expect(results("zebra", in: catalog, showCategory: showCategory).map(\.detail) == ["/Other"])
+        }
+        #expect(results("other", in: catalog).isEmpty)
+    }
+
+    @Test func matchingFolderAndApplicationInOneParentShowTheirCategories() throws {
+        let app = AppRecord(path: "/Applications/Atlas.app", name: "Atlas")
+        var catalog = Catalog(applications: [app], panes: [], config: Config(), caffeineOn: false)
+        catalog.append(Catalog(folderPaths: ["/Applications/Atlas"]))
+        for showCategory in [false, true] {
+            let rows = results("atlas", in: catalog, showCategory: showCategory)
+            #expect(rows.map(\.detail) == ["Application · /Applications", "Folder · /Applications"])
+        }
+    }
+
     @Test func unrelatedKeysForTheSamePathDoNotHideCloserMatches() throws {
         let prefix = "Quarterly " + String(repeating: "W", count: 28)
         let config = try Config.parse("""
@@ -55,7 +87,7 @@ import Testing
         let catalog = Catalog(applications: [], panes: [], config: config, caffeineOn: false)
         let rows = results("quarterly", in: catalog)
         let keys = rows.filter { $0.detail?.hasPrefix(prefix) == true }
-        #expect(keys.map(\.abbreviatedKey) == ["…W…A", "…W…B"])
+        #expect(keys.map(\.abbreviatedDetail) == ["…W…A", "…W…B"])
     }
 
     @Test func aLiteralEllipsisDoesNotHideTheEndOfAShorterKey() throws {
@@ -68,7 +100,7 @@ import Testing
         let catalog = Catalog(applications: [], panes: [], config: config, caffeineOn: false)
         let rows = results("quarterly", in: catalog).filter { $0.detail?.contains("W") == true }
         try #require(rows.count == 2)
-        #expect(rows[0].abbreviatedKey != rows[1].abbreviatedKey)
+        #expect(rows[0].abbreviatedDetail != rows[1].abbreviatedDetail)
     }
 
     @Test func abbreviatedKeysCannotImpersonateFullKeys() throws {
@@ -83,8 +115,8 @@ import Testing
         let rows = results("…w", in: catalog)
         try #require(rows.count == 3)
         let full = Set(rows.compactMap(\.detail))
-        for row in rows where row.abbreviatedKey != row.detail {
-            let key = try #require(row.abbreviatedKey)
+        for row in rows where row.abbreviatedDetail != row.detail {
+            let key = try #require(row.abbreviatedDetail)
             #expect(!full.contains(key))
         }
     }

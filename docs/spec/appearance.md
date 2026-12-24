@@ -101,15 +101,19 @@ These optional colors follow other settings until overridden:
 Show at most one secondary label on the right, in this order:
 
 1. When results share a title, distinguish them by location or category,
-   or by key for folders with the same path.
-2. Show the [app aliases or folder key](shortcuts.md#explicit-shortcuts).
+   or by key for folders with the same path. Include the category when
+   an app and a discovered folder share both title and parent.
+2. Show the [app aliases or folder key](shortcuts.md#explicit-shortcuts),
+   or the parent path for a [discovered folder](search.md#discovered-folders).
 3. If `show_category` is on, show the type, such as Application or
    System Settings. Otherwise leave the space to the title.
 
 Let the secondary label use spare title space. If folder keys for the
-same path don't fit, shorten their shared prefix first so the differing
-text stays visible. Hiding icons reclaims their space. Selection styling
-follows the highlighted row.
+same path or locations for the same title don't fit, shorten their
+shared prefix first so the differing text stays visible. Shorten a
+category to its initial if needed beside an abbreviated location.
+Truncate folder titles in the middle. Hiding icons reclaims their
+space. Selection styling follows the highlighted row.
 
 ## Values
 

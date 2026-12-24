@@ -9,7 +9,7 @@ account. See [project scope](../../CONTRIBUTING.md#scope) for exclusions.
 | Feature | Behavior |
 |---|---|
 | [Launcher](launcher.md#launcher) | Opening, selection, focus, dismissal and responsiveness |
-| [Search](search.md#search) | Matching, ranking and launching apps |
+| [Search](search.md#search) | Matching, ranking, applications and folder discovery |
 | [Explicit shortcuts](shortcuts.md#explicit-shortcuts) | App aliases and folder shortcuts |
 | [System Settings](settings.md#system-settings) | Opening specific panes |
 | [System commands](system.md#system-commands) | Power, session and Trash |

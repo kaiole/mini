@@ -31,7 +31,8 @@ Rank each result by its strongest match, best first:
 
 Show each destination only once, even when both its name and alias match.
 Each [folder key](shortcuts.md#folders) is a distinct result, even when
-several keys open the same path. Within a match group, order by:
+several keys or a discovered folder open the same path. Within a match
+group, order by:
 
 1. The last successful selection for the same normalized query.
 2. How often the destination has been selected successfully, most first.
@@ -58,14 +59,45 @@ Search `/System/Applications`, `/Applications`, `~/Applications` and
 `/System/Library/CoreServices/Applications` recursively. Include hidden
 apps, hidden links to apps and Finder. Don't descend into packages or
 follow directory symlinks when scanning. Exclude mini itself, missing
-apps and duplicate paths to the same app. There is no exclusion list.
-Reflect installs, removals and renames without a restart.
+apps and duplicate paths to the same app. Reflect installs, removals
+and renames without a restart.
+
+Apply the [application filters](configuration.md#applications) to the
+installed apps before matching names or [aliases](shortcuts.md#application-aliases).
 
 Show the app's display name. Disambiguate different apps with the same
 name by location. Return opens the app or brings its existing instance
 forward. Do not force another instance, quit it, or offer file actions.
 
+## Discovered folders
+
+Offer each directory matched by [folder search](configuration.md#folder-search)
+once, even for overlapping patterns. Never offer files, enter packages
+or follow directory symlinks. Skip hidden descendants during expansion.
+A literal root can name a hidden directory. Skip missing paths. Report
+a permission denial as an [action error](launcher.md#choosing-a-result)
+without dropping matches elsewhere.
+
+Match just the folder name alongside other results. Show the parent path
+as [secondary text](appearance.md#input-and-results), even for unique
+names. Before opening a cached result in Finder, verify the selected
+path still qualifies, including its ancestors. If not, report an
+[action error](launcher.md#choosing-a-result). A delayed scan error
+must not replace an activation error.
+
+Refresh on opening the panel and after pattern edits. Keep searching
+the last completed scan while refreshing. If the panel opens at launch,
+wait for the first search before scanning.
+
 ## Engineering decisions
+
+### Folder discovery starts with use
+
+Reading a directory such as Downloads can prompt for permission.
+Defer discovery to respect the [launch permission rule](README.md#platform).
+Scan off the main thread and reuse results across edits, so neither
+opening the panel nor [typing](launcher.md#nothing-unbounded-between-a-key-and-the-screen)
+waits on a directory listing.
 
 ### Finder is named, its folder is not searched
 

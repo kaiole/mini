@@ -10,9 +10,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         "\(Bundle.main.bundleIdentifier ?? Bundle.main.executablePath ?? "mini").instance" as CFString
 
     private let launchedAtLogin: Bool
+    private var launching = true
     private let settings = SettingsStore()
     private let hotkeys = HotkeyCenter()
     private let applications = Applications()
+    private let folders = FolderIndex()
     private let devices = SettingsDevices()
     private let learnedStore = LearnedStore()
     private let caffeine = Caffeine()
@@ -43,7 +45,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         panel.returnFocus = {
             if NSApp.isActive { NSApp.hide(nil) }
         }
-        panel.opened = { [unowned self] in self.recheckLoginItem() }
+        panel.opened = { [unowned self] in
+            self.recheckLoginItem()
+            // A directory listing can prompt for permission. At launch wait for the first query.
+            if !self.launching { self.folders.refresh() }
+        }
         panel.confirmed = { [unowned self] entry, command, query in
             command.send { failure in
                 if let failure { self.panel.showFailure(query: query, message: failure) }
@@ -51,9 +57,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         hotkeys.onPress = { [unowned self] in self.panel.toggle() }
         icons.onLoad = { [unowned self] icon in self.panel.iconLoaded(icon) }
-        devices.onChange = { [unowned self] in
-            self.rebuildCatalog()
-            self.panel.refresh()
+        devices.onChange = { [unowned self] in self.catalogChanged() }
+        folders.onChange = { [unowned self] in self.catalogChanged() }
+        folders.onDenied = { [unowned self] path in
+            self.panel.showDiscoveryError("mini cannot read \(Paths.abbreviated(path)).")
         }
         applications.onChange = { [unowned self] in self.configurationChanged() }
         settings.onChange = { [unowned self] in self.configurationChanged() }
@@ -72,6 +79,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             suspensionBehavior: .deliverImmediately)
 
         if !launchedAtLogin || pressingMessage != nil { panel.show() }
+        launching = false
     }
 
     /// What a login launch opens the panel to show. The Login Items message waits for the next opening.
@@ -126,6 +134,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !config.features.caffeine { caffeine.stop() }
         if config.features.systemSettings { devices.start() } else { devices.stop() }
         panel.apply(theme: settings.theme, maxResults: config.maxResults)
+        folders.configure(config.folderSearch, visible: panel.isVisible)
+        catalogChanged()
+    }
+
+    private func catalogChanged() {
         rebuildCatalog()
         panel.refresh()
     }
@@ -133,11 +146,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func rebuildCatalog() {
         catalog = Catalog(applications: applications.records, panes: devices.panes,
                           config: settings.config, caffeineOn: caffeine.isOn)
-        guard settings.theme.results.showIcons else { return }
-        icons.load(catalog.entries.compactMap {
-            if case .symbol = $0.icon { return nil }
-            return $0.id.hasPrefix("folder:") ? nil : $0.icon
-        })
+        if settings.theme.results.showIcons {
+            icons.load(catalog.entries.compactMap {
+                if case .symbol = $0.icon { return nil }
+                if case .openFolder = $0.action { return nil }
+                return $0.icon
+            })
+        }
+        catalog.append(folders.catalog)
     }
 
     private func applyHotkey() {
@@ -185,6 +201,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: Search
 
     private func results(for query: String) -> [Entry] {
+        if !query.isEmpty { folders.refreshIfNeeded() }
         let config = settings.config
         let learned = config.learnPreferences ? learnedStore.learned : nil
         return Search.results(for: query, in: catalog.items, fuzzy: config.fuzzy, learned: learned)
@@ -216,6 +233,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let failure = error.map { "System Settings did not open \(entry.title): \($0.localizedDescription)" }
                 DispatchQueue.main.async { MainActor.assumeIsolated { self.finish(entry, query: query, failure: failure) } }
             }
+        case .openDiscoveredFolder(let path):
+            guard folders.canOpen(path) else {
+                panel.showActionError("\(Paths.abbreviated(path)) is no longer available in folder search.")
+                return
+            }
+            openInFinder(URL(filePath: path, directoryHint: .isDirectory), entry: entry, query: query)
         case .openFolder(let target):
             let path = Paths.expanded(target)
             var isDirectory: ObjCBool = false
