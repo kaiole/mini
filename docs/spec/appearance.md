@@ -9,6 +9,7 @@ copying the rest of the file.
 ```toml
 [window]
 width = 640
+position = 0.2
 corner_radius = 14
 border_width = 1
 border_color = "#333333"
@@ -21,8 +22,13 @@ padding = 8
 
 Width includes padding and border. Keep the panel within the visible
 screen even if the requested width or result count would exceed it.
-Opacity applies to the background, not the labels or icons. Blur affects
-the content behind the panel.
+`position` is the distance from the visible top edge as a fraction of the
+visible height (0 through 1). Leave room for at least one result when
+possible, even before typing. Keep the top fixed as results come and go.
+
+Opacity applies to the background, not the labels or icons. An eight-digit
+background replaces the default opacity; an explicit `opacity` multiplies
+its alpha. Blur affects the content behind the panel.
 
 ## Input and results
 
@@ -34,6 +40,14 @@ text_color = "#CCCCCC"
 placeholder = ""
 height = 44
 show_icon = false
+prompt = ""
+prompt_spacing = 10
+background = "#00000000"
+border_width = 0
+border_color = "#333333"
+corner_radius = 0
+padding = 0
+margin_bottom = 0
 
 [results]
 font = "system"
@@ -45,12 +59,38 @@ icon_size = 24
 show_icons = true
 show_category = false
 spacing = 2
+padding = 10
+icon_spacing = 10
 
 [selection]
 background = "#191919"
 text_color = "#FFFFFF"
 corner_radius = 8
+border_width = 0
+border_color = "#333333"
 ```
+
+A nonempty single-line `prompt` (for example `"❯"` or `"run:"`) replaces the search
+icon and stays beside the query as you type. It uses the input font.
+`prompt_color` and `prompt_spacing` apply to either prefix. With neither,
+the field takes the full available width. Long prompts yield space to
+the query. The prompt is not part of the query or placeholder.
+
+Input and result `padding` are horizontal, inside the border. Input
+`margin_bottom` adds space before a message or results, not below an
+empty input. `icon_spacing` separates visible result icons from titles.
+The selection border draws inside the row without shifting its contents.
+Limit input and selection borders to half the height of the unbordered
+control. Reduce excessive horizontal padding and gaps to leave room for
+text. Shrink the input to fit the visible screen when necessary.
+
+These optional colors follow other settings until overridden:
+
+| Setting | Defaults to |
+|---|---|
+| `input.placeholder_color` | `results.secondary_color` |
+| `input.prompt_color`, `input.cursor_color` | `input.text_color` |
+| `selection.secondary_color` | `results.secondary_color` |
 
 Show at most one secondary label on the right, in this order:
 
@@ -67,12 +107,17 @@ follows the highlighted row.
 
 ## Values
 
-Use points for dimensions and font sizes, quoted `#RRGGBB` values for
-colors, and 0 through 1 for background opacity. Sizes must be positive;
-padding, spacing, border widths and corner radii may be zero but not
-negative. `"system"` is the macOS system font, and the fallback for a
-face that is not installed. Expand row and input heights as needed to
-avoid clipping the chosen font.
+Use points for dimensions and font sizes. Colors are quoted `#RRGGBB`
+or `#RRGGBBAA` (alpha from `00` transparent to `FF` opaque). Background
+opacity ranges from 0 through 1. Sizes must be positive; padding, margins,
+spacing, border widths and corner radii may be zero but not negative.
+
+`"system"` is the macOS system font and the fallback for a face that
+is not installed. Omit `font_weight` to keep the named face. In either
+`[input]` or `[results]`, request a weight with `"light"`, `"regular"`,
+`"medium"`, `"semibold"` or `"bold"`. Let macOS match the weight within
+that family. Expand row and input heights as needed to avoid clipping
+the chosen font.
 
 ## Layout
 
