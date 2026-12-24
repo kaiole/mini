@@ -76,13 +76,19 @@ icon and stays beside the query as you type. It uses the input font.
 the field takes the full available width. Long prompts yield space to
 the query. The prompt is not part of the query or placeholder.
 
+Align the placeholder with the text it replaces. Truncate it at the
+end if it doesn't fit. Keep the caret visible when a theme change
+resizes the field.
+
 Input and result `padding` are horizontal, inside the border. Input
 `margin_bottom` adds space before a message or results, not below an
 empty input. `icon_spacing` separates visible result icons from titles.
 The selection border draws inside the row without shifting its contents.
 Limit input and selection borders to half the height of the unbordered
 control. Reduce excessive horizontal padding and gaps to leave room for
-text. Shrink the input to fit the visible screen when necessary.
+text. Reduce excessive window padding and borders before they crowd
+out the contents. Shrink the input, row height and spacing as needed
+to fit one result, keeping enough height for the text and icons.
 
 These optional colors follow other settings until overridden:
 
@@ -135,3 +141,15 @@ action errors.
 
 One theme applies whether the system appearance is light or dark. No
 theme editor, custom widgets, or executable theme files.
+
+## Engineering decisions
+
+### A separate placeholder
+
+On macOS 26, AppKit's single-line text field uses a fixed baseline for
+the placeholder. With 22-point Menlo Bold it clipped the tops of the
+letters while the field editor drew the same text correctly. Turning
+off single-line mode allowed pasted line breaks into the query. Keep
+native single-line editing and put a noninteractive label behind the
+transparent field, with the same font and frame. Expose the placeholder
+to accessibility clients through the field, not as another label.

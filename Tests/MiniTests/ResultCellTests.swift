@@ -51,6 +51,13 @@ import Testing
         #expect(secondary.frame == secondaryFrame)
     }
 
+    @Test func rowHeightBudgetsOnlyTheBorderAndIconThatFit() {
+        let style = RowStyle(iconSize: 1200, selectionBorderWidth: 500, padding: 510)
+        #expect(style.iconSize(for: 600) == 200)
+        #expect(style.borderWidth(for: 600) == 100)
+        #expect(style.minimumHeight(for: 600, textHeight: 20) == 404)
+    }
+
     @Test func oversizedPaddingLeavesRoomForTitleAndDetail() throws {
         let catalog = Catalog(applications: [], panes: [], config: Config(), caffeineOn: false)
         let rows = ResultRow.rows(for: catalog.entries, showCategory: true)
@@ -92,7 +99,7 @@ import Testing
 
     @Test func selectionBorderStaysInsideTheRoundedRow() throws {
         let row = SelectionRowView(frame: NSRect(x: 0, y: 0, width: 32, height: 24))
-        row.style = RowStyle(selectionFill: .white, selectionRadius: 6, spacing: 4,
+        row.style = RowStyle(selectionFill: .white, selectionRadius: 6, rowHeight: 20,
                              selectionBorderWidth: 3, selectionBorderColor: .black)
         let context = try #require(CGContext(data: nil, width: 32, height: 24, bitsPerComponent: 8,
                                              bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,

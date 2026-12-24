@@ -104,7 +104,7 @@ struct RowStyle {
     var selectedText = NSColor.white
     var selectionFill = NSColor.clear
     var selectionRadius: CGFloat = 8
-    var spacing: CGFloat = 4
+    var rowHeight: CGFloat = 34
     var iconSize: CGFloat = 24
     var showIcons = true
     var selectedSecondary = NSColor.gray
@@ -115,6 +115,18 @@ struct RowStyle {
 
     func inset(for width: CGFloat) -> CGFloat {
         min(padding, width / 6)
+    }
+
+    func borderWidth(for width: CGFloat) -> CGFloat {
+        min(selectionBorderWidth, inset(for: width))
+    }
+
+    func iconSize(for width: CGFloat) -> CGFloat {
+        showIcons ? min(iconSize, width / 3) : 0
+    }
+
+    func minimumHeight(for width: CGFloat, textHeight: CGFloat) -> CGFloat {
+        max(textHeight, iconSize(for: width)) + 4 + 2 * borderWidth(for: width)
     }
 }
 
@@ -133,14 +145,14 @@ final class SelectionRowView: NSTableRowView {
     }
 
     override func drawSelection(in dirtyRect: NSRect) {
-        let rect = bounds.insetBy(dx: 0, dy: style.spacing / 2)
+        let rect = bounds.insetBy(dx: 0, dy: max(0, (bounds.height - style.rowHeight) / 2))
         guard !rect.isEmpty else { return }
         let radius = min(style.selectionRadius, min(rect.width, rect.height) / 2)
         let outline = NSBezierPath(roundedRect: rect, xRadius: radius, yRadius: radius)
         style.selectionFill.setFill()
         outline.fill()
 
-        let width = min(style.selectionBorderWidth, style.inset(for: rect.width))
+        let width = style.borderWidth(for: rect.width)
         guard width > 0 else { return }
         let interior = rect.insetBy(dx: width, dy: width)
         if !interior.isEmpty {
@@ -214,7 +226,7 @@ final class ResultCell: NSView {
         let inset = style.inset(for: bounds.width)
         var x = inset
         if style.showIcons {
-            let size = min(style.iconSize, bounds.width / 3)
+            let size = style.iconSize(for: bounds.width)
             iconView.frame = NSRect(x: x, y: (height - size) / 2, width: size, height: size)
             x += size + min(style.iconSpacing, (bounds.width - 2 * inset - size) / 4)
         }
