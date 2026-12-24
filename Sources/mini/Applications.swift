@@ -3,6 +3,8 @@ import AppKit
 struct AppRecord: Equatable, Sendable {
     let path: String
     let name: String
+    var backgroundOnly = false
+    var agent = false
 }
 
 /// The applications search offers, rescanned when their folders change.
@@ -66,10 +68,15 @@ final class Applications {
             var isDirectory: ObjCBool = false
             guard fm.fileExists(atPath: resolved.path, isDirectory: &isDirectory), isDirectory.boolValue,
                   resolved.path != own.path, seen.insert(resolved.path).inserted else { return }
-            if let id = own.id, Bundle(url: resolved)?.bundleIdentifier == id { return }
+            let info = CFBundleCopyInfoDictionaryForURL(resolved as CFURL) as? [String: Any]
+            if let id = own.id, info?["CFBundleIdentifier"] as? String == id { return }
+            func flag(_ key: String) -> Bool {
+                (info?[key] as? NSNumber)?.boolValue ?? (info?[key] as? NSString)?.boolValue ?? false
+            }
             let name = (try? url.resourceValues(forKeys: [.localizedNameKey]).localizedName)
                 ?? url.deletingPathExtension().lastPathComponent
-            result.append(AppRecord(path: url.path, name: name.hasSuffix(".app") ? String(name.dropLast(4)) : name))
+            result.append(AppRecord(path: url.path, name: name.hasSuffix(".app") ? String(name.dropLast(4)) : name,
+                                    backgroundOnly: flag("LSBackgroundOnly"), agent: flag("LSUIElement")))
         }
 
         func walk(_ directory: URL) {

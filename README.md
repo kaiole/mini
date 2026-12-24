@@ -75,6 +75,17 @@ hotkey = "ctrl+opt+k"
 dl = "~/Downloads"
 ```
 
+mini skips background-only helpers but includes menu bar apps. To hide
+specific apps from search, use their display names:
+
+```toml
+[applications]
+exclude = ["Books", "Chess"]
+```
+
+See [application filters](docs/spec/configuration.md#applications) for
+the background and agent switches.
+
 By default, mini [ranks matches](docs/spec/search.md#order) using your
 past choices. It stores queries with their selected results on your Mac.
 To turn off learning, set `learn_preferences = false` in the

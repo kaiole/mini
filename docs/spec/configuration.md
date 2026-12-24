@@ -44,6 +44,24 @@ These switches control [matching](search.md#matching) and
 [ranking](search.md#order). With learning off, neither use nor update
 learned preferences.
 
+## Applications
+
+```toml
+[applications]
+include_background = false
+include_agents = true
+exclude = []
+```
+
+- `include_background` includes background-only apps (`LSBackgroundOnly`),
+  such as helpers for opening links.
+- `include_agents` includes agent apps (`LSUIElement`), such as menu bar
+  utilities. If an app sets both flags, both switches must be on.
+- `exclude` always wins. Use full display names as shown in mini, for
+  example `["Books", "Chess"]`. Ignore case and surrounding whitespace.
+  Hide every installation with that name, not partial matches or other
+  types of result.
+
 ## Features
 
 ```toml

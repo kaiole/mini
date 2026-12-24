@@ -58,8 +58,11 @@ Search `/System/Applications`, `/Applications`, `~/Applications` and
 `/System/Library/CoreServices/Applications` recursively. Include hidden
 apps, hidden links to apps and Finder. Don't descend into packages or
 follow directory symlinks when scanning. Exclude mini itself, missing
-apps and duplicate paths to the same app. There is no exclusion list.
-Reflect installs, removals and renames without a restart.
+apps and duplicate paths to the same app. Reflect installs, removals
+and renames without a restart.
+
+Apply the [application filters](configuration.md#applications) to the
+installed apps before matching names or [aliases](shortcuts.md#application-aliases).
 
 Show the app's display name. Disambiguate different apps with the same
 name by location. Return opens the app or brings its existing instance

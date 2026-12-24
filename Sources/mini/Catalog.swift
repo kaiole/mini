@@ -52,7 +52,7 @@ struct Catalog {
 
     init(applications: [AppRecord], panes: [SettingsPane], config: Config, caffeineOn: Bool) {
         let features = config.features
-        if features.applications { addApplications(applications, aliases: config.aliases) }
+        if features.applications { addApplications(applications, filter: config.applications, aliases: config.aliases) }
         if features.systemSettings {
             for pane in panes {
                 add(Entry(id: pane.id, title: pane.title, category: "System Settings",
@@ -94,13 +94,22 @@ struct Catalog {
         }
     }
 
-    private mutating func addApplications(_ applications: [AppRecord], aliases: [Shortcut]) {
-        var byName: [String: [AppRecord]] = [:]
-        for app in applications { byName[app.name.lowercased(), default: []].append(app) }
+    private mutating func addApplications(_ applications: [AppRecord], filter: ApplicationFilter, aliases: [Shortcut]) {
+        var hidden = filter.exclude
+        let visible = applications.filter { app in
+            if (app.backgroundOnly && !filter.includeBackground) || (app.agent && !filter.includeAgents) {
+                hidden.insert(Search.normalize(app.name))
+                return false
+            }
+            return !filter.exclude.contains(Search.normalize(app.name))
+        }
+        let byName = Dictionary(grouping: visible) { Search.normalize($0.name) }
         var aliasKeys: [String: [String]] = [:]
         for alias in aliases {
             let target = alias.target.trimmingCharacters(in: .whitespaces)
-            let matches = byName[target.lowercased()] ?? []
+            let name = Search.normalize(target)
+            let matches = byName[name] ?? []
+            if matches.isEmpty && hidden.contains(name) { continue }
             if matches.count == 1 {
                 aliasKeys[matches[0].path, default: []].append(alias.key)
                 continue
@@ -112,7 +121,7 @@ struct Catalog {
                       icon: .symbol("exclamationmark.triangle"), action: .nothing),
                 names: [], shortcuts: [alias.normalizedKey], exactShortcutOnly: true)
         }
-        for app in applications {
+        for app in visible {
             let folder = URL(fileURLWithPath: app.path).deletingLastPathComponent().path
             let keys = aliasKeys[app.path]
             add(Entry(id: "app:" + app.path, title: app.name, category: "Application", location: Paths.abbreviated(folder),

@@ -20,9 +20,10 @@ display name. Show one result under the app's name, with its aliases
 as [secondary text](appearance.md#input-and-results) even when the query
 matches the name. Separate multiple aliases with commas in config order.
 
-If application search is disabled, omit aliases. If the app is missing
-or ambiguous, show an explanation only for an exact alias query. Return
-on that row does nothing. Never guess between installations.
+Omit aliases when application search is disabled or their targets are
+[filtered out](configuration.md#applications). If the app is missing or
+ambiguous, show an explanation only for an exact alias query. Return on
+that row does nothing. Never guess between installations.
 
 ## Folders
 
