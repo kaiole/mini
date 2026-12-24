@@ -80,8 +80,10 @@ without dropping matches elsewhere.
 
 Match just the folder name alongside other results. Show the parent path
 as [secondary text](appearance.md#input-and-results), even for unique
-names. Return opens the folder in Finder, with the same error handling
-as a [folder shortcut](shortcuts.md#folders).
+names. Before opening a cached result in Finder, verify the selected
+path still qualifies, including its ancestors. If not, report an
+[action error](launcher.md#choosing-a-result). A delayed scan error
+must not replace an activation error.
 
 Refresh on opening the panel and after pattern edits. Keep searching
 the last completed scan while refreshing. If the panel opens at launch,

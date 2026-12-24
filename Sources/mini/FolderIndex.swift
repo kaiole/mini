@@ -5,8 +5,9 @@ struct FolderScan: Sendable {
     private(set) var paths: [String] = []
     private(set) var denied: String?
 
-    init(_ patterns: FolderSearch) {
+    init(_ patterns: FolderSearch, checking path: String? = nil) {
         let fm = FileManager.default
+        let selected = path?.split(separator: "/")
         let keys: Set<URLResourceKey> = [.isDirectoryKey, .isSymbolicLinkKey, .isPackageKey, .isHiddenKey, .nameKey]
         let exclusions = patterns.exclude.map { Paths.expanded($0).lowercased().split(separator: "/") }
         var found = Set<String>()
@@ -29,8 +30,8 @@ struct FolderScan: Sendable {
             return nil
         }
 
-        func children(_ parent: URL, matching part: Substring) -> [URL] {
-            if part != "*" { return [parent.appending(component: String(part), directoryHint: .isDirectory)] }
+        func children(_ parent: URL, named name: Substring?) -> [URL] {
+            if let name { return [parent.appending(component: String(name), directoryHint: .isDirectory)] }
             return read(parent) {
                 try fm.contentsOfDirectory(at: parent, includingPropertiesForKeys: Array(keys), options: .skipsHiddenFiles)
             } ?? []
@@ -38,15 +39,22 @@ struct FolderScan: Sendable {
 
         let root = URL(filePath: "/", directoryHint: .isDirectory)
         for pattern in patterns.include {
+            let parts = Paths.expanded(pattern).split(separator: "/")
+            if let selected, !selected.elementsEqual(parts, by: { name, rule in
+                rule == "*" || name.lowercased() == rule.lowercased()
+            }) { continue }
+
             var matches = excluded(root) ? [] : [root]
             var expanding = false
-            for part in Paths.expanded(pattern).split(separator: "/") {
+            for (level, part) in parts.enumerated() {
                 if matches.isEmpty { break }
                 if part == "*" { expanding = true }
+                // Recheck only the selected branch on Return, never list its siblings.
+                let name = part == "*" ? selected?[level] : part
                 var next: [URL] = []
                 for parent in matches {
                     if Task.isCancelled { return }
-                    for url in children(parent, matching: part) {
+                    for url in children(parent, named: name) {
                         if Task.isCancelled { return }
                         guard !excluded(url), let values = read(url, { try url.resourceValues(forKeys: keys) }),
                               values.isDirectory == true, values.isSymbolicLink != true, values.isPackage != true,
@@ -84,6 +92,14 @@ final class FolderIndex {
         } else {
             refresh()
         }
+    }
+
+    func canOpen(_ path: String) -> Bool {
+        FolderScan(patterns, checking: path).paths.contains(path)
+    }
+
+    func refreshIfNeeded() {
+        if scan == nil { refresh() }
     }
 
     func refresh() {

@@ -11,6 +11,7 @@ enum Action: Equatable, Sendable {
     case openApplication(String)
     case openSettings(URL)
     case openFolder(String)
+    case openDiscoveredFolder(String)
     case sleep
     case displaySleep
     case lock
@@ -55,13 +56,12 @@ struct Catalog {
             let url = URL(filePath: path, directoryHint: .isDirectory)
             let parent = Paths.abbreviated(url.deletingLastPathComponent().path)
             add(Entry(id: "directory:" + path, title: url.lastPathComponent, category: "Folder",
-                      location: parent, icon: .file(path), action: .openFolder(path)),
+                      location: parent, icon: .file(path), action: .openDiscoveredFolder(path)),
                 names: [url.lastPathComponent])
         }
     }
 
-    init(applications: [AppRecord], panes: [SettingsPane], config: Config, caffeineOn: Bool,
-         discovered: Catalog = Catalog()) {
+    init(applications: [AppRecord], panes: [SettingsPane], config: Config, caffeineOn: Bool) {
         let features = config.features
         if features.applications { addApplications(applications, filter: config.applications, aliases: config.aliases) }
         if features.systemSettings {
@@ -103,8 +103,11 @@ struct Catalog {
                       shortcutLabel: folder.key, icon: .file(Paths.expanded(folder.target)), action: .openFolder(folder.target)),
                 names: [folder.key], shortcuts: [folder.key], sortTitle: folder.key)
         }
-        entries += discovered.entries
-        items += discovered.items
+    }
+
+    mutating func append(_ other: Catalog) {
+        entries += other.entries
+        items += other.items
     }
 
     private mutating func addApplications(_ applications: [AppRecord], filter: ApplicationFilter, aliases: [Shortcut]) {

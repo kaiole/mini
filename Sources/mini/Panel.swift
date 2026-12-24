@@ -37,7 +37,7 @@ final class FlippedView: NSView {
 struct ResultRow {
     let entry: Entry
     let detail: String?
-    let abbreviatedKey: String?
+    let abbreviatedDetail: String?
 
     static func rows(for entries: [Entry], showCategory: Bool) -> [ResultRow] {
         var titles: [String: Int] = [:]
@@ -48,27 +48,40 @@ struct ResultRow {
                 folderKeys[path, default: []].append(key[...])
             }
         }
-        let abbreviated = abbreviate(folderKeys.values.filter { $0.count > 1 })
+        let shortKeys = abbreviate(folderKeys.values.filter { $0.count > 1 })
+        var locations: [String: [String: Int]] = [:]
+        for entry in entries where titles[entry.title, default: 0] > 1 {
+            if let location = entry.location {
+                locations[entry.title, default: [:]][location, default: 0] += 1
+            }
+        }
+        let shortLocations = locations.filter { $0.value.count > 1 }.mapValues { counts in
+            abbreviate([counts.keys.map { $0[...] }])
+        }
         return entries.map { entry in
-            let detail: String? = if case .openFolder = entry.action {
-                entry.location ?? entry.shortcutLabel
-            } else if titles[entry.title, default: 0] > 1 {
-                entry.location ?? entry.shortcutLabel ?? entry.category
-            } else {
-                entry.shortcutLabel ?? (showCategory ? entry.category : nil)
+            let duplicate = titles[entry.title, default: 0] > 1
+            if duplicate, let location = entry.location {
+                let shared = (locations[entry.title]?[location] ?? 0) > 1
+                let detail = shared ? "\(entry.category) · \(location)" : location
+                let short = shortLocations[entry.title]?[location].map {
+                    shared ? "\(entry.category.prefix(1)) · \($0)" : $0
+                }
+                return ResultRow(entry: entry, detail: detail, abbreviatedDetail: short)
             }
-            let abbreviatedKey: String? = if case .openFolder = entry.action, let key = entry.shortcutLabel {
-                abbreviated[key]
-            } else {
-                nil
+            if case .openDiscoveredFolder = entry.action {
+                return ResultRow(entry: entry, detail: entry.location, abbreviatedDetail: nil)
             }
-            return ResultRow(entry: entry, detail: detail, abbreviatedKey: abbreviatedKey)
+            if case .openFolder = entry.action, let key = entry.shortcutLabel {
+                return ResultRow(entry: entry, detail: key, abbreviatedDetail: shortKeys[key])
+            }
+            let detail = entry.shortcutLabel ?? (duplicate || showCategory ? entry.category : nil)
+            return ResultRow(entry: entry, detail: detail, abbreviatedDetail: nil)
         }
     }
 
     // Keep each branching character: a third key can shorten the prefix shared by the whole group.
     private static func abbreviate(_ groups: [[Substring]]) -> [String: String] {
-        // Full and abbreviated keys can appear side by side.
+        // Full and abbreviated labels can appear side by side.
         var omission = "…"
         for key in groups.joined() {
             while key.contains(omission) { omission += "…" }
@@ -175,7 +188,7 @@ final class ResultCell: NSView {
     private let detailLabel = NSTextField(labelWithString: "")
     private var style = RowStyle()
     private var tintsIcon = false
-    private var keyVariants: (full: String, abbreviated: String, width: CGFloat)?
+    private var detailVariants: (full: String, abbreviated: String, width: CGFloat)?
 
     var isSelected = false {
         didSet { applyColors() }
@@ -198,16 +211,19 @@ final class ResultCell: NSView {
     func configure(row: ResultRow, icon: NSImage?, style: RowStyle, selected: Bool) {
         self.style = style
         tintsIcon = if case .symbol = row.entry.icon { true } else { false }
-        titleLabel.lineBreakMode = if case .openFolder = row.entry.action { .byTruncatingMiddle } else { .byTruncatingTail }
+        switch row.entry.action {
+        case .openFolder, .openDiscoveredFolder: titleLabel.lineBreakMode = .byTruncatingMiddle
+        default: titleLabel.lineBreakMode = .byTruncatingTail
+        }
         titleLabel.stringValue = row.entry.title
         titleLabel.font = style.titleFont
         detailLabel.stringValue = row.detail ?? ""
         detailLabel.font = style.detailFont
         detailLabel.isHidden = row.detail == nil
-        if let abbreviated = row.abbreviatedKey, let size = detailLabel.cell?.cellSize {
-            keyVariants = (detailLabel.stringValue, abbreviated, ceil(size.width))
+        if let abbreviated = row.abbreviatedDetail, let size = detailLabel.cell?.cellSize {
+            detailVariants = (detailLabel.stringValue, abbreviated, ceil(size.width))
         } else {
-            keyVariants = nil
+            detailVariants = nil
         }
         iconView.image = icon
         iconView.isHidden = !style.showIcons
@@ -238,8 +254,8 @@ final class ResultCell: NSView {
         if !detailLabel.isHidden, let cell = detailLabel.cell {
             let titleWidth = ceil(titleLabel.cell?.cellSize.width ?? available)
             let limit = max(available * 0.45, available - titleWidth - gap)
-            if let key = keyVariants {
-                let text = key.width > limit ? key.abbreviated : key.full
+            if let detail = detailVariants {
+                let text = detail.width > limit ? detail.abbreviated : detail.full
                 if detailLabel.stringValue != text { detailLabel.stringValue = text }
             }
             let size = cell.cellSize

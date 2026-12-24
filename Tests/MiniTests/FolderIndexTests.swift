@@ -66,6 +66,35 @@ import Testing
         #expect(FolderScan(patterns(["*/*"], excluding: ["Private"])).denied == nil)
     }
 
+    @MainActor @Test func returnRechecksTheSelectedFolderAndItsAncestors() async throws {
+        defer { try? fm.removeItem(at: root) }
+        try create("Work/Project", "Archive/Project")
+        let index = FolderIndex()
+        index.configure(patterns(["*/*"], excluding: ["Archive"]), visible: true)
+        await index.scan?.value
+        let entry = try #require(index.catalog.entries.first)
+        let project = root.appending(path: "Work/Project")
+        let archive = root.appending(path: "Archive")
+        #expect(entry.action == .openDiscoveredFolder(project.path))
+        #expect(index.canOpen(project.path))
+
+        try fm.removeItem(at: project)
+        try fm.createSymbolicLink(at: project, withDestinationURL: archive)
+        #expect(!index.canOpen(project.path))
+
+        let work = root.appending(path: "Work")
+        try fm.removeItem(at: work)
+        try fm.createSymbolicLink(at: work, withDestinationURL: archive)
+        #expect(fm.fileExists(atPath: project.path))
+        #expect(!index.canOpen(project.path))
+        try fm.removeItem(at: work)
+        try create("Work/Project")
+        #expect(index.canOpen(project.path))
+        index.configure(patterns(["*/*"], excluding: ["Work"]), visible: true)
+        #expect(!index.canOpen(project.path))
+        await index.scan?.value
+    }
+
     @MainActor @Test func refreshesOffTheLaunchPathAndDiscardsObsoleteScans() async throws {
         defer { try? fm.removeItem(at: root) }
         try create("Work/Mini", "Books/Swift")
@@ -74,7 +103,7 @@ import Testing
         index.onChange = { changes += 1 }
         index.configure(patterns(["Work/*"]), visible: false)
         #expect(index.scan == nil)
-        index.refresh()
+        index.refreshIfNeeded()
         await index.scan?.value
         #expect(index.catalog.entries.map(\.title) == ["Mini"])
         index.refresh()
@@ -83,6 +112,9 @@ import Testing
 
         try create("Work/Other")
         try fm.removeItem(at: root.appending(path: "Work/Mini"))
+        index.refreshIfNeeded()
+        await index.scan?.value
+        #expect(index.catalog.entries.map(\.title) == ["Mini"])
         index.refresh()
         await index.scan?.value
         #expect(index.catalog.entries.map(\.title) == ["Other"])
