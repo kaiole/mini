@@ -15,7 +15,7 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
     var opened: () -> Void = {}
     var confirmed: (Entry, PowerCommand, String) -> Void = { _, _, _ in }
 
-    private let panel = LauncherPanel()
+    private let panel: LauncherPanel
     private let frame = FlippedView()
     private let blur = NSVisualEffectView()
     private let tint = NSView()
@@ -29,7 +29,7 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
     private var theme = Theme()
     private var maxResults = 6
     private var style = RowStyle()
-    private var rowPitch: CGFloat = 48
+    private var resultTextHeight: CGFloat = 0
     private var rows: [ResultRow] = []
     private var actionError: String?
     private var confirming: (entry: Entry, command: PowerCommand, gate: ReturnConfirmation)?
@@ -38,7 +38,8 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
 
     var isVisible: Bool { panel.isVisible }
 
-    init(icons: IconCache) {
+    init(icons: IconCache, panel: LauncherPanel = LauncherPanel()) {
+        self.panel = panel
         self.icons = icons
         super.init()
         panel.contentView = frame
@@ -92,19 +93,19 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
         self.theme = theme
         self.maxResults = maxResults
         let window = theme.window
-        frame.layer?.cornerRadius = window.cornerRadius
-        frame.layer?.borderWidth = window.borderWidth
         frame.layer?.borderColor = NSColor(window.borderColor).cgColor
         tint.layer?.backgroundColor = NSColor(window.background, alpha: window.opacity).cgColor
         blur.isHidden = !window.blur
-        blur.maskImage = Self.roundedMask(radius: window.cornerRadius)
+        if !window.blur { blur.maskImage = nil }
         panel.hasShadow = window.shadow
 
         input.apply(theme)
         let results = theme.results
         let selection = theme.selection
         let resultsFont = NSFont.named(results.font, size: results.fontSize, weight: results.fontWeight)
-        let contentHeight = max(resultsFont.lineHeight, results.showIcons ? results.iconSize : 0) + 4
+        resultTextHeight = resultsFont.lineHeight
+        let iconSize = min(results.iconSize, window.width / 3)
+        let contentHeight = max(resultTextHeight, results.showIcons ? iconSize : 0) + 4
         let border = min(selection.borderWidth, max(results.rowHeight, contentHeight) / 2)
         style = RowStyle(
             titleFont: resultsFont,
@@ -114,20 +115,16 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
             selectedText: NSColor(selection.textColor),
             selectionFill: NSColor(selection.background),
             selectionRadius: selection.cornerRadius,
-            spacing: results.spacing,
-            iconSize: results.iconSize,
+            iconSize: iconSize,
             showIcons: results.showIcons,
             selectedSecondary: NSColor(selection.secondaryColor ?? results.secondaryColor),
             selectionBorderWidth: border,
             selectionBorderColor: NSColor(selection.borderColor),
             padding: results.padding + border,
             iconSpacing: results.iconSpacing)
-        let rowHeight = max(results.rowHeight, contentHeight + 2 * border)
-        rowPitch = rowHeight + results.spacing
-        table.rowHeight = rowPitch
         message.font = resultsFont
         message.textColor = NSColor(results.secondaryColor)
-        icons.setSize(results.iconSize)
+        icons.setSize(iconSize)
     }
 
     private static func roundedMask(radius: CGFloat) -> NSImage {
@@ -161,7 +158,7 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
         layout()
         panel.makeKeyAndOrderFront(nil)
         panel.makeFirstResponder(field)
-        input.updateCursor()
+        input.updateEditor()
         opened()
     }
 
@@ -189,13 +186,17 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
 
     func showActionError(_ text: String) {
         actionError = text
-        layout()
+        layoutMessage()
     }
 
     /// Keep the selection on the same entry across reloads, even if it moves.
     func refresh() {
         guard panel.isVisible else { return }
         reloadResults(selecting: selectedIndex.map { rows[$0].entry.id })
+        if let editor = field.currentEditor() {
+            input.layoutSubtreeIfNeeded()
+            editor.scrollRangeToVisible(editor.selectedRange)
+        }
     }
 
     func iconLoaded(_ icon: Icon) {
@@ -235,7 +236,7 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
     }
 
     private func select(_ index: Int?) {
-        guard let index else {
+        guard let index, !scroll.isHidden else {
             table.deselectAll(nil)
             return
         }
@@ -249,7 +250,7 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
     }
 
     private func activateSelection() {
-        guard let index = selectedIndex else { return }
+        guard !scroll.isHidden, let index = selectedIndex else { return }
         activate(rows[index].entry, field.stringValue)
     }
 
@@ -276,7 +277,7 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
     func askConfirmation(_ entry: Entry, _ command: PowerCommand) {
         let returnHeld = NSApp.currentEvent.map { $0.type == .keyDown && Self.isReturn($0) } ?? false
         confirming = (entry, command, ReturnConfirmation(returnHeld: returnHeld))
-        layout()
+        layoutMessage()
     }
 
     private static func isReturn(_ event: NSEvent) -> Bool {
@@ -305,7 +306,7 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
         }
         guard event.type == .keyDown else { return false }
         confirming = nil
-        layout()
+        layoutMessage()
         return event.keyCode == 53
     }
 
@@ -373,42 +374,49 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
 
     // MARK: Layout
 
+    private func layoutMessage() {
+        layout()
+        if let index = selectedIndex { table.scrollRowToVisible(index) }
+    }
+
     private func layout() {
         guard let screen = screen ?? NSScreen.main else { return }
         let visible = screen.visibleFrame
         let window = theme.window
         let width = min(window.width, visible.width)
-        let inset = window.borderWidth + window.padding
-        let inner = max(0, width - 2 * inset)
-        let spacing = theme.results.spacing
+        let inset = PanelPlacement.inset(for: window, visible: visible)
+        frame.layer?.borderWidth = min(window.borderWidth, inset)
+        let inner = width - 2 * inset
         let text = confirming?.command.question ?? actionError ?? standingMessage()
         message.isHidden = text == nil
         var messageHeight: CGFloat = 0
-        var messageGap: CGFloat = 0
         if let text {
             message.stringValue = text
             let bounds = NSRect(x: 0, y: 0, width: inner, height: 1000)
             messageHeight = ceil(message.cell?.cellSize(forBounds: bounds).height ?? 0)
-            let spare = visible.height - 2 * inset - messageHeight - input.minimumHeight
-            messageGap = min(spacing, max(0, spare))
         }
 
+        let minimumRowHeight = style.minimumHeight(for: inner, textHeight: resultTextHeight)
+        style.rowHeight = max(theme.results.rowHeight, minimumRowHeight)
         let placement = PanelPlacement(visible: visible, position: window.position,
-                                       fixedHeight: 2 * inset + messageHeight + messageGap,
+                                       fixedHeight: 2 * inset + messageHeight,
                                        input: input.minimumHeight...input.height,
                                        margin: theme.input.marginBottom, hasMessage: text != nil,
-                                       rowGap: spacing / 2, rowPitch: rowPitch, rowCount: min(rows.count, maxResults))
+                                       rowHeight: minimumRowHeight...style.rowHeight, spacing: theme.results.spacing,
+                                       rowCount: min(rows.count, maxResults), scale: screen.backingScaleFactor)
         let visibleRows = placement.visibleRows
+        let rowPitch = placement.rowPitch
         input.frame = NSRect(x: inset, y: inset, width: inner, height: placement.inputHeight)
         var y = input.frame.maxY
         if text != nil || visibleRows > 0 { y += placement.margin }
         if text != nil {
-            y += messageGap
+            y += placement.spacing
             message.frame = NSRect(x: inset, y: y, width: inner, height: messageHeight)
             y += messageHeight
         }
         if visibleRows > 0 {
-            y += spacing / 2
+            y += placement.spacing / 2
+            if table.rowHeight != rowPitch { table.rowHeight = rowPitch }
             scroll.frame = NSRect(x: inset, y: y, width: inner, height: CGFloat(visibleRows) * rowPitch)
             table.tableColumns.first?.width = inner
             y += CGFloat(visibleRows) * rowPitch
@@ -417,7 +425,12 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
             scroll.isHidden = true
         }
 
-        let height = y + inset
+        let height = ceil(y + inset)
+        let radius: CGFloat = min(window.cornerRadius, width / 2, height / 2)
+        if window.blur && (blur.maskImage == nil || frame.layer?.cornerRadius != radius) {
+            blur.maskImage = Self.roundedMask(radius: radius)
+        }
+        frame.layer?.cornerRadius = radius
         panel.setFrame(NSRect(x: visible.midX - width / 2, y: placement.top - height, width: width, height: height), display: true)
         blur.frame = frame.bounds
         tint.frame = frame.bounds
@@ -430,18 +443,34 @@ struct PanelPlacement {
     let inputHeight: CGFloat
     let margin: CGFloat
     let visibleRows: Int
+    let spacing: CGFloat
+    let rowPitch: CGFloat
+
+    static func inset(for window: Theme.Window, visible: NSRect) -> CGFloat {
+        min(window.borderWidth + window.padding, min(window.width, visible.width, visible.height) / 6)
+    }
 
     init(visible: NSRect, position: CGFloat, fixedHeight: CGFloat, input: ClosedRange<CGFloat>,
-         margin: CGFloat, hasMessage: Bool, rowGap: CGFloat, rowPitch: CGFloat, rowCount: Int) {
+         margin: CGFloat, hasMessage: Bool, rowHeight: ClosedRange<CGFloat>, spacing: CGFloat,
+         rowCount: Int, scale: CGFloat = 1) {
         let available = max(0, visible.height - fixedHeight)
-        let fitsRow = input.lowerBound + rowGap + rowPitch <= available
-        let inputRoom = fitsRow ? available - (rowGap + rowPitch) : available
+        // NSTableView aligns row heights to backing pixels. Fit the same pitch in the viewport.
+        let rowRoom = max(0, floor((available - input.lowerBound) * scale) / scale)
+        let fitsRow = rowRoom >= rowHeight.lowerBound
+        let height = min(ceil(rowHeight.upperBound * scale) / scale, rowRoom)
+        // Each row contains two half gaps. The first has another half gap above it.
+        let gaps: CGFloat = hasMessage ? 2.5 : 1.5
+        self.spacing = min(round(spacing * scale), floor((rowRoom - height) * scale / gaps)) / scale
+        rowPitch = height + self.spacing
+        let rowGap = self.spacing / 2
+        let messageGap = hasMessage ? self.spacing : 0
+        let inputRoom = available - messageGap - (fitsRow ? rowGap + rowPitch : 0)
         inputHeight = min(input.upperBound, inputRoom)
         self.margin = fitsRow || hasMessage ? min(margin, max(0, inputRoom - inputHeight)) : 0
-        let base = fixedHeight + inputHeight + self.margin
+        let base = fixedHeight + messageGap + inputHeight + self.margin
         let minimum = fitsRow ? base + rowGap + rowPitch : base
         let room = min(visible.height, max(visible.height * (1 - position), minimum))
-        top = visible.minY + room
+        top = ceil(visible.minY + room)
         var count = fitsRow ? rowCount : 0
         while count > 1 && base + rowGap + CGFloat(count) * rowPitch > room { count -= 1 }
         visibleRows = count
