@@ -112,6 +112,10 @@ struct RowStyle {
     var selectionBorderColor = NSColor(srgbRed: 0.2, green: 0.2, blue: 0.2, alpha: 1)
     var padding: CGFloat = 10
     var iconSpacing: CGFloat = 10
+
+    func inset(for width: CGFloat) -> CGFloat {
+        min(padding, width / 6)
+    }
 }
 
 final class SelectionRowView: NSTableRowView {
@@ -136,7 +140,7 @@ final class SelectionRowView: NSTableRowView {
         style.selectionFill.setFill()
         outline.fill()
 
-        let width = style.selectionBorderWidth
+        let width = min(style.selectionBorderWidth, style.inset(for: rect.width))
         guard width > 0 else { return }
         let interior = rect.insetBy(dx: width, dy: width)
         if !interior.isEmpty {
@@ -207,13 +211,15 @@ final class ResultCell: NSView {
     override func layout() {
         super.layout()
         let height = bounds.height
-        var x = style.padding
+        let inset = style.inset(for: bounds.width)
+        var x = inset
         if style.showIcons {
-            iconView.frame = NSRect(x: x, y: (height - style.iconSize) / 2, width: style.iconSize, height: style.iconSize)
-            x += style.iconSize + style.iconSpacing
+            let size = min(style.iconSize, bounds.width / 3)
+            iconView.frame = NSRect(x: x, y: (height - size) / 2, width: size, height: size)
+            x += size + min(style.iconSpacing, (bounds.width - 2 * inset - size) / 4)
         }
-        let available = max(0, bounds.width - x - style.padding)
-        let gap: CGFloat = detailLabel.isHidden ? 0 : 12
+        let available = max(0, bounds.width - x - inset)
+        let gap: CGFloat = detailLabel.isHidden ? 0 : min(12, available / 6)
         var detailWidth: CGFloat = 0
         if !detailLabel.isHidden, let cell = detailLabel.cell {
             let titleWidth = ceil(titleLabel.cell?.cellSize.width ?? available)
@@ -224,7 +230,7 @@ final class ResultCell: NSView {
             }
             let size = cell.cellSize
             detailWidth = min(ceil(size.width), limit)
-            detailLabel.frame = NSRect(x: bounds.width - style.padding - detailWidth, y: (height - size.height) / 2,
+            detailLabel.frame = NSRect(x: bounds.width - inset - detailWidth, y: (height - size.height) / 2,
                                        width: detailWidth, height: size.height)
         }
         let titleHeight = titleLabel.intrinsicContentSize.height

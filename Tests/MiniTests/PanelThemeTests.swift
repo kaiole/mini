@@ -77,6 +77,39 @@ import Testing
         #expect(updated.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor == NSColor(theme.results.secondaryColor))
     }
 
+    @Test func oversizedInputChromeLeavesSpaceForTheQueryAndResults() throws {
+        let input = PanelInput()
+        input.apply(try Theme.parse("""
+        [input]
+        padding = 320
+        border_width = 500
+        prompt = "❯"
+        """))
+        input.frame = NSRect(x: 0, y: 0, width: 622, height: input.height)
+        input.layoutSubtreeIfNeeded()
+        #expect(input.field.frame.width >= 24)
+        #expect(input.height < 100)
+        let border = try #require(input.layer?.borderWidth)
+        #expect(border <= input.field.frame.minY)
+        #expect(input.field.frame.maxX <= input.bounds.maxX - border)
+
+        input.apply(try Theme.parse("[input]\nheight = 870\nborder_width = 500"))
+        let screen = NSRect(x: 0, y: 0, width: 1200, height: 900)
+        for pitch: CGFloat in [36, 500] {
+            let placement = PanelPlacement(visible: screen, position: 0.2, fixedHeight: 18,
+                                           input: input.minimumHeight...input.height, margin: 0, hasMessage: false,
+                                           rowGap: 1, rowPitch: pitch, rowCount: 6)
+            #expect(placement.visibleRows == 1)
+            #expect(placement.inputHeight + 19 + pitch <= placement.top)
+        }
+        let noRoom = PanelPlacement(visible: screen, position: 1, fixedHeight: 18,
+                                    input: 32...44, margin: 600, hasMessage: false,
+                                    rowGap: 900, rowPitch: 1834, rowCount: 6)
+        #expect(noRoom.top == 62)
+        #expect(noRoom.visibleRows == 0)
+        #expect(noRoom.inputHeight == 44)
+    }
+
     @Test func longPromptLeavesRoomForInput() throws {
         let input = PanelInput()
         input.apply(try Theme.parse("[input]\nprompt = \"a very long prompt\""))
@@ -88,8 +121,8 @@ import Testing
     @Test func lowPositionKeepsOneResultVisibleWithoutMovingTheInput() {
         let screen = NSRect(x: -1200, y: -920, width: 1200, height: 900)
         func placement(_ count: Int, position: CGFloat, margin: CGFloat = 8) -> PanelPlacement {
-            PanelPlacement(visible: screen, position: position, beforeRows: 63, margin: margin,
-                           rowPitch: 36, rowCount: count)
+            PanelPlacement(visible: screen, position: position, fixedHeight: 18, input: 32...44,
+                           margin: margin, hasMessage: false, rowGap: 1, rowPitch: 36, rowCount: count)
         }
         #expect(placement(6, position: 0).top == screen.maxY)
         #expect(placement(6, position: 0.2).top == screen.maxY - 180)

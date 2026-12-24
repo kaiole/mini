@@ -104,6 +104,8 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
         let results = theme.results
         let selection = theme.selection
         let resultsFont = NSFont.named(results.font, size: results.fontSize, weight: results.fontWeight)
+        let contentHeight = max(resultsFont.lineHeight, results.showIcons ? results.iconSize : 0) + 4
+        let border = min(selection.borderWidth, max(results.rowHeight, contentHeight) / 2)
         style = RowStyle(
             titleFont: resultsFont,
             detailFont: .named(results.font, size: results.fontSize * 0.85, weight: results.fontWeight),
@@ -116,12 +118,11 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
             iconSize: results.iconSize,
             showIcons: results.showIcons,
             selectedSecondary: NSColor(selection.secondaryColor ?? results.secondaryColor),
-            selectionBorderWidth: selection.borderWidth,
+            selectionBorderWidth: border,
             selectionBorderColor: NSColor(selection.borderColor),
-            padding: results.padding + selection.borderWidth,
+            padding: results.padding + border,
             iconSpacing: results.iconSpacing)
-        let contentHeight = max(resultsFont.lineHeight, results.showIcons ? results.iconSize : 0)
-        let rowHeight = max(results.rowHeight, contentHeight + 4 + 2 * selection.borderWidth)
+        let rowHeight = max(results.rowHeight, contentHeight + 2 * border)
         rowPitch = rowHeight + results.spacing
         table.rowHeight = rowPitch
         message.font = resultsFont
@@ -380,25 +381,30 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
         let inset = window.borderWidth + window.padding
         let inner = max(0, width - 2 * inset)
         let spacing = theme.results.spacing
-        input.frame = NSRect(x: inset, y: inset, width: inner, height: input.height)
         let text = confirming?.command.question ?? actionError ?? standingMessage()
         message.isHidden = text == nil
         var messageHeight: CGFloat = 0
+        var messageGap: CGFloat = 0
         if let text {
             message.stringValue = text
             let bounds = NSRect(x: 0, y: 0, width: inner, height: 1000)
-            messageHeight = spacing + ceil(message.cell?.cellSize(forBounds: bounds).height ?? 0)
+            messageHeight = ceil(message.cell?.cellSize(forBounds: bounds).height ?? 0)
+            let spare = visible.height - 2 * inset - messageHeight - input.minimumHeight
+            messageGap = min(spacing, max(0, spare))
         }
 
         let placement = PanelPlacement(visible: visible, position: window.position,
-                                       beforeRows: 2 * inset + input.height + messageHeight + spacing / 2,
-                                       margin: theme.input.marginBottom, rowPitch: rowPitch,
-                                       rowCount: min(rows.count, maxResults))
+                                       fixedHeight: 2 * inset + messageHeight + messageGap,
+                                       input: input.minimumHeight...input.height,
+                                       margin: theme.input.marginBottom, hasMessage: text != nil,
+                                       rowGap: spacing / 2, rowPitch: rowPitch, rowCount: min(rows.count, maxResults))
         let visibleRows = placement.visibleRows
-        var y = inset + input.height
+        input.frame = NSRect(x: inset, y: inset, width: inner, height: placement.inputHeight)
+        var y = input.frame.maxY
         if text != nil || visibleRows > 0 { y += placement.margin }
         if text != nil {
-            message.frame = NSRect(x: inset, y: y + spacing, width: inner, height: messageHeight - spacing)
+            y += messageGap
+            message.frame = NSRect(x: inset, y: y, width: inner, height: messageHeight)
             y += messageHeight
         }
         if visibleRows > 0 {
@@ -421,16 +427,23 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
 
 struct PanelPlacement {
     let top: CGFloat
+    let inputHeight: CGFloat
     let margin: CGFloat
     let visibleRows: Int
 
-    init(visible: NSRect, position: CGFloat, beforeRows: CGFloat, margin: CGFloat, rowPitch: CGFloat, rowCount: Int) {
-        self.margin = min(margin, max(0, visible.height - beforeRows - rowPitch))
-        let base = beforeRows + self.margin
-        let room = min(visible.height, max(visible.height * (1 - position), base + rowPitch))
+    init(visible: NSRect, position: CGFloat, fixedHeight: CGFloat, input: ClosedRange<CGFloat>,
+         margin: CGFloat, hasMessage: Bool, rowGap: CGFloat, rowPitch: CGFloat, rowCount: Int) {
+        let available = max(0, visible.height - fixedHeight)
+        let fitsRow = input.lowerBound + rowGap + rowPitch <= available
+        let inputRoom = fitsRow ? available - (rowGap + rowPitch) : available
+        inputHeight = min(input.upperBound, inputRoom)
+        self.margin = fitsRow || hasMessage ? min(margin, max(0, inputRoom - inputHeight)) : 0
+        let base = fixedHeight + inputHeight + self.margin
+        let minimum = fitsRow ? base + rowGap + rowPitch : base
+        let room = min(visible.height, max(visible.height * (1 - position), minimum))
         top = visible.minY + room
-        var count = rowCount
-        while count > 0 && base + CGFloat(count) * rowPitch > room { count -= 1 }
+        var count = fitsRow ? rowCount : 0
+        while count > 1 && base + rowGap + CGFloat(count) * rowPitch > room { count -= 1 }
         visibleRows = count
     }
 }

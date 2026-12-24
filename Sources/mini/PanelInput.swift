@@ -8,6 +8,7 @@ final class PanelInput: NSView {
     private var style = Theme().input
     private var fieldHeight: CGFloat = 0
     private(set) var height: CGFloat = 0
+    var minimumHeight: CGFloat { fieldHeight + 2 }
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -31,12 +32,12 @@ final class PanelInput: NSView {
         style = theme.input
         layer?.backgroundColor = NSColor(style.background).cgColor
         layer?.borderColor = NSColor(style.borderColor).cgColor
-        layer?.borderWidth = style.borderWidth
         layer?.cornerRadius = style.cornerRadius
 
         let font = NSFont.named(style.font, size: style.fontSize, weight: style.fontWeight)
         fieldHeight = font.lineHeight + 2
-        height = max(style.height, fieldHeight + 2 + 2 * style.borderWidth)
+        style.borderWidth = min(style.borderWidth, max(style.height, minimumHeight) / 2)
+        height = max(style.height, minimumHeight + 2 * style.borderWidth)
         field.font = font
         field.textColor = NSColor(style.textColor)
         field.placeholderAttributedString = NSAttributedString(string: style.placeholder, attributes: [
@@ -61,7 +62,10 @@ final class PanelInput: NSView {
 
     override func layout() {
         super.layout()
-        let inset = style.borderWidth + style.padding
+        let maxInset = max(0, bounds.width / 2 - style.fontSize)
+        let border = min(style.borderWidth, maxInset, max(0, (bounds.height - minimumHeight) / 2))
+        layer?.borderWidth = border
+        let inset = min(border + style.padding, maxInset)
         let available = max(0, bounds.width - 2 * inset)
         let y = (bounds.height - fieldHeight) / 2
         var prefix: CGFloat = 0

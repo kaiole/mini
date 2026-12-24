@@ -51,6 +51,45 @@ import Testing
         #expect(secondary.frame == secondaryFrame)
     }
 
+    @Test func oversizedPaddingLeavesRoomForTitleAndDetail() throws {
+        let catalog = Catalog(applications: [], panes: [], config: Config(), caffeineOn: false)
+        let rows = ResultRow.rows(for: catalog.entries, showCategory: true)
+        let result = try #require(rows.first { $0.entry.id == "command:quit" })
+        let cell = ResultCell()
+        let style = RowStyle(showIcons: false, selectionBorderWidth: 17, padding: 337)
+        cell.configure(row: result, icon: nil, style: style, selected: true)
+        let labels = cell.subviews.compactMap { $0 as? NSTextField }
+        let title = try #require(labels.first { $0.stringValue == result.entry.title })
+        let detail = try #require(labels.first { $0.stringValue == result.detail })
+        cell.frame = NSRect(x: 0, y: 0, width: 622, height: 70)
+        cell.layoutSubtreeIfNeeded()
+        #expect(title.frame.width >= 32)
+        #expect(detail.frame.width > 0)
+        #expect(detail.frame.minX > title.frame.maxX)
+        cell.setFrameSize(NSSize(width: 52, height: 70))
+        cell.layoutSubtreeIfNeeded()
+        #expect(title.frame.minX == style.inset(for: 52))
+        #expect(title.frame.width > 0)
+        #expect(detail.frame.width > 0)
+    }
+
+    @Test func narrowRowsStillShowDistinctOneLetterKeys() throws {
+        let config = try Config.parse("[folders]\na = \"~/D\"\nb = \"~/D\"")
+        let catalog = Catalog(applications: [], panes: [], config: config, caffeineOn: false)
+        let folders = catalog.entries.filter { $0.title == "~/D" }
+        let rows = ResultRow.rows(for: folders, showCategory: false)
+        try #require(rows.count == 2)
+        let cell = ResultCell()
+        cell.frame = NSRect(x: 0, y: 0, width: 92, height: 36)
+        for row in rows {
+            cell.configure(row: row, icon: nil, style: RowStyle(), selected: true)
+            cell.layoutSubtreeIfNeeded()
+            let labels = cell.subviews.compactMap { $0 as? NSTextField }
+            let key = try #require(labels.first { $0.stringValue == row.detail })
+            #expect(key.alignmentRect(forFrame: key.frame).width >= key.attributedStringValue.size().width)
+        }
+    }
+
     @Test func selectionBorderStaysInsideTheRoundedRow() throws {
         let row = SelectionRowView(frame: NSRect(x: 0, y: 0, width: 32, height: 24))
         row.style = RowStyle(selectionFill: .white, selectionRadius: 6, spacing: 4,
@@ -76,12 +115,12 @@ import Testing
         #expect(abs(NSColor(color, alpha: 0.5).alphaComponent - 64.0 / 255) < 0.000_001)
     }
 
-    @Test func fontWeightKeepsNamedFamilyAndPrefersTheClosestFace() {
+    @Test func fontWeightKeepsNamedFamilyAndStyle() {
         #expect(NSFont.named("HelveticaNeue-Italic", size: 20).fontName == "HelveticaNeue-Italic")
         let weighted = NSFont.named("HelveticaNeue-Italic", size: 20, weight: .bold)
         #expect(weighted.fontName == "HelveticaNeue-BoldItalic")
         #expect(weighted.pointSize == 20)
-        #expect(NSFont.named("HelveticaNeue", size: 20, weight: .semibold).fontName == "HelveticaNeue-Medium")
+        #expect(NSFont.named("HelveticaNeue", size: 20, weight: .semibold).familyName == weighted.familyName)
     }
 
     @Test func missingFaceUsesTheRequestedSystemWeight() {

@@ -80,6 +80,9 @@ Input and result `padding` are horizontal, inside the border. Input
 `margin_bottom` adds space before a message or results, not below an
 empty input. `icon_spacing` separates visible result icons from titles.
 The selection border draws inside the row without shifting its contents.
+Limit input and selection borders to half the height of the unbordered
+control. Reduce excessive horizontal padding and gaps to leave room for
+text. Shrink the input to fit the visible screen when necessary.
 
 These optional colors follow other settings until overridden:
 
