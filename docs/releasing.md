@@ -45,3 +45,7 @@ Run these commands from the tap checkout. Quit mini, uninstall it with
 `brew uninstall kaiole/tap/mini` and run `brew untap kaiole/tap` before
 testing the public install. Push the tested formula to the tap and
 verify the [install instructions](../README.md#homebrew) on a clean Mac.
+
+Once the tap ships the new version, point the Homebrew reference in
+[Configuration](../README.md#configuration) on `main` to the new tag.
+Try the example with the Homebrew build.

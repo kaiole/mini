@@ -1,6 +1,8 @@
 # mini
 
-A small, fast app launcher for macOS.
+A small, fast keyboard launcher for macOS. Find apps, System Settings
+pages and folders you choose. mini works offline and doesn't search
+your files or the web.
 
 ![mini showing results for “screen”](docs/mini.png)
 
@@ -30,7 +32,8 @@ stay in place.
 If mini is running, type `quit mini` and press **Return** first. Otherwise
 opening the new build can bring up the old copy's panel.
 
-From the repository root:
+For the latest changes, clone `https://github.com/kaiole/mini.git` and
+run these commands from the repository root:
 
 ```sh
 ./build-app
@@ -40,12 +43,13 @@ open build/mini.app
 ## First launch
 
 mini opens with an empty search field. Type `saf` to find Safari and
-press **Return** to open it or bring it forward. Use **↑** and **↓**
-to select another result or **Escape** to dismiss mini.
+press **Return** to open it or bring it forward. Use **↑** or **Control-P**
+to move up one result and **↓** or **Control-N** to move down one result.
+Press **Escape** to dismiss mini.
 
 You can also open [System Settings](docs/spec/settings.md) pages
 (`disk space` for Storage), run [system commands](docs/spec/system.md)
-or use [Caffeine](docs/spec/caffeine.md) to keep your Mac awake.
+or use [Caffeine](docs/spec/caffeine.md) to prevent idle sleep.
 
 **Command-Space** toggles mini. If Spotlight uses that shortcut, turn
 it off under **System Settings → Keyboard → Keyboard Shortcuts → Spotlight**
@@ -58,51 +62,42 @@ to exit.
 ## Configuration
 
 Type `config` and press **Return** to open `~/.config/mini/` in Finder.
-Create either file as needed. Changes take effect on save.
+mini reads two optional files there: `config.toml` for shortcuts, launch
+at login and search, and `theme.toml` for appearance.
 
-- [config.toml](docs/spec/configuration.md) controls the shortcut, launch
-  at login, search, and [app aliases and folders](docs/spec/shortcuts.md).
-- [theme.toml](docs/spec/appearance.md) controls appearance.
-
-For example, create `config.toml` to open mini with **Control-Option-K**
-and use `dl` to open Downloads:
+To keep **Command-Space** for Spotlight, create `config.toml` with an
+unused shortcut. You can also give apps and folders short names to
+type. Use the app's full display name or the folder's path:
 
 ```toml
 [general]
 hotkey = "ctrl+opt+k"
 
+[aliases]
+b = "Safari"
+
 [folders]
 dl = "~/Downloads"
 ```
 
-mini skips background-only helpers but includes menu bar apps. To hide
-specific apps from search, use their display names:
-
-```toml
-[applications]
-exclude = ["Books", "Chess"]
-```
-
-See [application filters](docs/spec/configuration.md#applications) for
-the background and agent switches.
-
-To find folders by name without giving each one a shortcut, add
-[folder search patterns](docs/spec/configuration.md#folder-search).
-Each `*` matches one folder level. This example adds projects under
-Developer except for archive, and courses two levels under school:
-
-```toml
-[folder_search]
-include = ["~/Developer/*", "~/school/*/*"]
-exclude = ["~/Developer/archive", "~/school/2025"]
-```
-
-Return opens the folder in Finder. mini doesn't search files.
+Changes take effect on save. Press **Control-Option-K** to open mini.
+Type `b` and Safari should come up first. Press **Return** to open it.
+Try `dl` the same way to open Downloads in Finder.
 
 By default, mini [ranks matches](docs/spec/search.md#order) using your
 past choices. It stores queries with their selected results on your Mac.
 To turn off learning, set `learn_preferences = false` in the
-[search section](docs/spec/configuration.md#search) of `config.toml`.
+`[search]` section of `config.toml`.
+
+Use the reference for your build. If mini finds an unknown setting,
+it rejects the whole file.
+
+- **Homebrew:** See the [v0.1.0 reference](https://github.com/kaiole/mini/blob/v0.1.0/docs/spec/README.md#files).
+- **Built from `main`:** See [configuration](docs/spec/configuration.md),
+  [aliases and folder shortcuts](docs/spec/shortcuts.md) and
+  [appearance](docs/spec/appearance.md). This version also supports
+  [app filters](docs/spec/configuration.md#applications) and
+  [folder search patterns](docs/spec/configuration.md#folder-search).
 
 ## Contributing
 
