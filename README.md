@@ -99,12 +99,10 @@ To turn off learning, set `learn_preferences = false` in the
 Use the reference for your build. If mini finds an unknown setting,
 it rejects the whole file.
 
-- **Homebrew:** See the [v0.1.0 reference](https://github.com/kaiole/mini/blob/v0.1.0/docs/spec/README.md#files).
+- **Homebrew:** See the [v0.2.0 reference](https://github.com/kaiole/mini/blob/v0.2.0/docs/spec/README.md#files).
 - **Built from `main`:** See [configuration](docs/spec/configuration.md),
   [aliases and folder shortcuts](docs/spec/shortcuts.md) and
-  [appearance](docs/spec/appearance.md). This version also supports
-  [app filters](docs/spec/configuration.md#applications) and
-  [folder search patterns](docs/spec/configuration.md#folder-search).
+  [appearance](docs/spec/appearance.md).
 
 ## Contributing
 
