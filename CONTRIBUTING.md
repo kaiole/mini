@@ -6,8 +6,8 @@ mini is intentionally small. We prioritize speed, reliability and
 refinements to existing features. Bug fixes and improvements can go
 straight to a pull request.
 
-The following are permanently out of scope. Please don't open issues
-or pull requests proposing them:
+The following features aren't currently planned, but we're open to
+reconsidering them if there's enough interest:
 
 - AI and LLM integrations
 - Web search, bookmarks and URL shortcuts
@@ -26,9 +26,9 @@ or pull requests proposing them:
 
 ## Proposing a feature
 
-For other feature proposals, search GitHub Issues first. If there's no
-existing discussion, open an issue describing what you'd type and what
-mini should do. Wait for maintainer agreement before writing code.
+Search GitHub Issues first. Upvote an existing proposal or open an issue
+describing what you'd type and what mini should do. Wait for maintainer
+agreement before writing code.
 
 ## Reporting a bug
 

@@ -1,10 +1,12 @@
 # mini
 
-A small, fast keyboard launcher for macOS. Find apps, System Settings
-pages and folders you choose. mini works offline and doesn't search
-your files or the web.
+A small, fast app launcher for macOS. Find apps, System Settings
+pages and folders you choose.
 
-![mini showing results for “screen”](docs/mini.png)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/mini.png">
+  <img src="docs/mini.svg" alt="mini showing the same results for “screen” in five different themes">
+</picture>
 
 ## Install
 
