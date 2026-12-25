@@ -10,9 +10,13 @@ pages and folders you choose.
 
 ## Install
 
-Requires macOS 26, Swift 6.2 or later and the macOS 26 SDK or newer
-(included with Xcode 26 or later). Both methods build and sign mini
-on your Mac.
+Requires macOS 26, Swift 6.2 or later and the macOS 26 SDK or newer.
+Both methods build and sign mini on your Mac. No paid Apple Developer
+membership is needed.
+
+The free Command Line Tools for Xcode 26 or later are enough. If you
+don't already have them or Xcode 26 or later, run `xcode-select --install`
+and finish the installation before continuing.
 
 ### Homebrew
 
@@ -34,10 +38,11 @@ stay in place.
 If mini is running, type `quit mini` and press **Return** first. Otherwise
 opening the new build can bring up the old copy's panel.
 
-For the latest changes, clone `https://github.com/kaiole/mini.git` and
-run these commands from the repository root:
+For the latest changes on `main`:
 
 ```sh
+git clone https://github.com/kaiole/mini.git
+cd mini
 ./build-app
 open build/mini.app
 ```
