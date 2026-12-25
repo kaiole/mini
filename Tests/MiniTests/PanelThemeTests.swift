@@ -181,6 +181,8 @@ import Testing
         try apply("light")
         field.stringValue = "s"
         controller.controlTextDidChange(Notification(name: NSControl.textDidChangeNotification, object: field))
+        scroll.scrollerStyle = .legacy
+        #expect(scroll.scrollerStyle == .overlay)
         #expect(scroll.verticalScroller?.knobStyle == .light)
         try apply("hidden")
         #expect(!scroll.hasVerticalScroller)
@@ -190,10 +192,16 @@ import Testing
 
         try apply("dark")
         #expect(scroll.hasVerticalScroller)
+        #expect(scroll.scrollerStyle == .overlay)
         #expect(scroll.verticalScroller?.knobStyle == .dark)
         try apply("system")
+        #expect(scroll.scrollerStyle == .legacy)
         #expect(scroll.verticalScroller?.knobStyle == .default)
         #expect(table.selectedRow == 1)
+        controller.controlTextDidChange(Notification(name: NSControl.textDidChangeNotification, object: field))
+        #expect(scroll.contentView.bounds.contains(table.rect(ofRow: 0)))
+        scroll.scrollerStyle = .overlay
+        #expect(scroll.scrollerStyle == .overlay)
     }
 
     @Test func messageKeepsTheSelectionInTheSmallerViewport() throws {
