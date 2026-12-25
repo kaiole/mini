@@ -164,6 +164,46 @@ import Testing
         }
     }
 
+    @Test func resultsScrollAcrossScrollbarThemeChanges() throws {
+        _ = NSApplication.shared
+        let panel = LauncherPanel()
+        let controller = PanelController(icons: IconCache(), panel: panel)
+        let catalog = Catalog(applications: [], panes: [], config: Config(), caffeineOn: false)
+        controller.search = { _ in catalog.entries }
+        let views = try #require(panel.contentView?.subviews)
+        let field = try #require(views.compactMap { $0 as? PanelInput }.first?.field)
+        let scroll = try #require(views.compactMap { $0 as? NSScrollView }.first)
+        let table = try #require(scroll.documentView as? NSTableView)
+
+        func apply(_ style: String) throws {
+            controller.apply(theme: try Theme.parse("[results]\nscrollbar = \"\(style)\""), maxResults: 1)
+        }
+        try apply("light")
+        field.stringValue = "s"
+        controller.controlTextDidChange(Notification(name: NSControl.textDidChangeNotification, object: field))
+        scroll.scrollerStyle = .legacy
+        #expect(scroll.scrollerStyle == .overlay)
+        #expect(scroll.verticalScroller?.knobStyle == .light)
+        try apply("hidden")
+        #expect(!scroll.hasVerticalScroller)
+        #expect(controller.control(field, textView: NSTextView(), doCommandBy: #selector(NSResponder.moveDown(_:))))
+        #expect(table.selectedRow == 1)
+        #expect(scroll.contentView.bounds.contains(table.rect(ofRow: 1)))
+
+        try apply("dark")
+        #expect(scroll.hasVerticalScroller)
+        #expect(scroll.scrollerStyle == .overlay)
+        #expect(scroll.verticalScroller?.knobStyle == .dark)
+        try apply("system")
+        #expect(scroll.scrollerStyle == .legacy)
+        #expect(scroll.verticalScroller?.knobStyle == .default)
+        #expect(table.selectedRow == 1)
+        controller.controlTextDidChange(Notification(name: NSControl.textDidChangeNotification, object: field))
+        #expect(scroll.contentView.bounds.contains(table.rect(ofRow: 0)))
+        scroll.scrollerStyle = .overlay
+        #expect(scroll.scrollerStyle == .overlay)
+    }
+
     @Test func messageKeepsTheSelectionInTheSmallerViewport() throws {
         _ = NSApplication.shared
         let screen = try #require(NSScreen.main)

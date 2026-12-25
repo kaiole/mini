@@ -26,6 +26,7 @@ import Testing
         #expect(theme.input.padding == 0)
         #expect(theme.input.marginBottom == 0)
         #expect(theme.results.fontWeight == nil)
+        #expect(theme.results.scrollbar == .system)
         #expect(theme.results.padding == 10)
         #expect(theme.results.iconSpacing == 10)
         #expect(theme.selection.secondaryColor == nil)
@@ -130,6 +131,8 @@ import Testing
         ("input", "corner_radius = -1", "corner_radius"),
         ("input", "padding = -1", "padding"),
         ("input", "margin_bottom = -1", "margin_bottom"),
+        ("results", "scrollbar = \"blue\"", "scrollbar"),
+        ("results", "scrollbar = false", "scrollbar"),
         ("results", "padding = -1", "padding"),
         ("results", "icon_spacing = -1", "icon_spacing"),
         ("selection", "border_width = -1", "border_width"),

@@ -22,7 +22,7 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
     private let input = PanelInput()
     private var field: NSTextField { input.field }
     private let message = NSTextField(wrappingLabelWithString: "")
-    private let scroll = NSScrollView()
+    private let scroll = ResultsScrollView()
     private let table = NSTableView()
     private let icons: IconCache
 
@@ -78,7 +78,6 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
 
         scroll.documentView = table
         scroll.drawsBackground = false
-        scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
         scroll.scrollerStyle = .overlay
         scroll.automaticallyAdjustsContentInsets = false
@@ -101,6 +100,8 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
 
         input.apply(theme)
         let results = theme.results
+        scroll.apply(results.scrollbar)
+
         let selection = theme.selection
         let resultsFont = NSFont.named(results.font, size: results.fontSize, weight: results.fontWeight)
         resultTextHeight = resultsFont.lineHeight
@@ -423,7 +424,7 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
             y += placement.spacing / 2
             if table.rowHeight != rowPitch { table.rowHeight = rowPitch }
             scroll.frame = NSRect(x: inset, y: y, width: inner, height: CGFloat(visibleRows) * rowPitch)
-            table.tableColumns.first?.width = inner
+            table.tableColumns.first?.width = scroll.contentSize.width
             y += CGFloat(visibleRows) * rowPitch
             scroll.isHidden = false
         } else {
@@ -479,6 +480,31 @@ struct PanelPlacement {
         var count = fitsRow ? rowCount : 0
         while count > 1 && base + rowGap + CGFloat(count) * rowPitch > room { count -= 1 }
         visibleRows = count
+    }
+}
+
+private final class ResultsScrollView: NSScrollView {
+    // AppKit sets this style again when the scroll bar preference or pointing device changes.
+    private var systemStyle: NSScroller.Style = .overlay
+
+    override var scrollerStyle: NSScroller.Style {
+        get { super.scrollerStyle }
+        set {
+            systemStyle = newValue
+            if scrollerKnobStyle == .default { super.scrollerStyle = newValue }
+        }
+    }
+
+    func apply(_ scrollbar: Theme.Scrollbar) {
+        let knob: NSScroller.KnobStyle = switch scrollbar {
+        case .system, .hidden: .default
+        case .light: .light
+        case .dark: .dark
+        }
+        hasVerticalScroller = scrollbar != .hidden
+        // Legacy scrollers ignore the knob style.
+        super.scrollerStyle = knob == .default ? systemStyle : .overlay
+        scrollerKnobStyle = knob
     }
 }
 
