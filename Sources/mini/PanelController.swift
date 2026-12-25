@@ -78,7 +78,6 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
 
         scroll.documentView = table
         scroll.drawsBackground = false
-        scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
         scroll.scrollerStyle = .overlay
         scroll.automaticallyAdjustsContentInsets = false
@@ -101,6 +100,13 @@ final class PanelController: NSObject, NSTextFieldDelegate, NSTableViewDataSourc
 
         input.apply(theme)
         let results = theme.results
+        scroll.hasVerticalScroller = results.scrollbar != .hidden
+        scroll.scrollerKnobStyle = switch results.scrollbar {
+        case .system, .hidden: .default
+        case .light: .light
+        case .dark: .dark
+        }
+
         let selection = theme.selection
         let resultsFont = NSFont.named(results.font, size: results.fontSize, weight: results.fontWeight)
         resultTextHeight = resultsFont.lineHeight

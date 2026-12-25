@@ -23,6 +23,10 @@ public struct Theme: Equatable, Sendable {
         case light, regular, medium, semibold, bold
     }
 
+    public enum Scrollbar: String, Sendable {
+        case system, light, dark, hidden
+    }
+
     public struct Window: Equatable, Sendable {
         public var width = 640.0
         public var position = 0.2
@@ -67,6 +71,7 @@ public struct Theme: Equatable, Sendable {
         public var iconSize = 24.0
         public var showIcons = true
         public var showCategory = false
+        public var scrollbar = Scrollbar.system
         public var spacing = 2.0
         public var padding = 10.0
         public var iconSpacing = 10.0
@@ -136,7 +141,7 @@ public struct Theme: Equatable, Sendable {
         }
         if let s = sections["results"] {
             try s.only(["font", "font_weight", "font_size", "text_color", "secondary_color", "row_height", "icon_size",
-                        "show_icons", "show_category", "spacing", "padding", "icon_spacing"])
+                        "show_icons", "show_category", "scrollbar", "spacing", "padding", "icon_spacing"])
             theme.results.font = try s.font("font") ?? theme.results.font
             theme.results.fontWeight = try s.fontWeight("font_weight")
             theme.results.fontSize = try s.positive("font_size") ?? theme.results.fontSize
@@ -146,6 +151,12 @@ public struct Theme: Equatable, Sendable {
             theme.results.iconSize = try s.positive("icon_size") ?? theme.results.iconSize
             theme.results.showIcons = try s.bool("show_icons") ?? theme.results.showIcons
             theme.results.showCategory = try s.bool("show_category") ?? theme.results.showCategory
+            if let value = try s.string("scrollbar") {
+                guard let scrollbar = Scrollbar(rawValue: value) else {
+                    throw s.fail("scrollbar", #"must be "system", "light", "dark" or "hidden""#)
+                }
+                theme.results.scrollbar = scrollbar
+            }
             theme.results.spacing = try s.nonNegative("spacing") ?? theme.results.spacing
             theme.results.padding = try s.nonNegative("padding") ?? theme.results.padding
             theme.results.iconSpacing = try s.nonNegative("icon_spacing") ?? theme.results.iconSpacing

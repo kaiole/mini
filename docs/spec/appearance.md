@@ -58,6 +58,7 @@ row_height = 34
 icon_size = 24
 show_icons = true
 show_category = false
+scrollbar = "system"
 spacing = 2
 padding = 10
 icon_spacing = 10
@@ -114,6 +115,11 @@ shared prefix first so the differing text stays visible. Shorten a
 category to its initial if needed beside an abbreviated location.
 Truncate folder titles in the middle. Hiding icons reclaims their
 space. Selection styling follows the highlighted row.
+
+`scrollbar` sets the appearance of the results scrollbar. Use `"system"`
+for the standard macOS overlay, `"light"` on dark backgrounds or `"dark"`
+on light backgrounds. `"hidden"` hides the scrollbar without disabling
+scrolling or keyboard navigation.
 
 ## Values
 
